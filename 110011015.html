@@ -1,569 +1,559 @@
-
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>下課鐘之前 2.0</title>
+<title>下課鐘之前｜校園開放世界 4.0</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial}
+:root{--glass:rgba(12,18,24,.82);--line:rgba(255,255,255,.17);--gold:#f4c46b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17212a;color:#fff;font-family:Arial,"Noto Sans TC",sans-serif}
 canvas{display:block}
-#start,#ending{
-position:fixed;inset:0;z-index:10;
-display:grid;place-items:center;
-background:#101820eF
-}
-.modal{background:#253746;padding:30px;border-radius:18px;
-width:min(90%,520px);line-height:1.7}
-button{background:#efbd53;border:0;padding:13px 25px;
-border-radius:9px;font-weight:bold;cursor:pointer}
-#hud{position:fixed;inset:0;pointer-events:none}
-.panel{background:#101820d9;padding:13px;border-radius:12px}
-#mission{position:absolute;top:15px;left:15px;width:260px}
-#stats{position:absolute;top:15px;right:15px}
-#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
-#hint{position:absolute;bottom:15px;left:50%;
-transform:translateX(-50%);white-space:nowrap}
-#message{position:absolute;top:35%;left:50%;
-transform:translateX(-50%);color:#ffdc86;font-weight:bold}
-#bar{height:8px;background:#555;width:170px;margin-top:6px}
-#fill{height:8px;background:#e9a83a;width:0}
-#action{position:absolute;bottom:100px;right:25px;
-font-size:45px;opacity:.8}
+#overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(120deg,#101820ee,#192b38dd)}
+.modal{width:min(92vw,650px);padding:30px;border:1px solid var(--line);border-radius:18px;background:#17232eeF;box-shadow:0 25px 90px #0009}
+h1{font-size:clamp(26px,4vw,42px);margin:0 0 8px}p{line-height:1.65;color:#d4dce3}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--gold);color:#1c2228;font-weight:800;cursor:pointer}
+button.secondary{background:#354553;color:white;border:1px solid #ffffff2b}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 2px 4px #000}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);border-radius:12px;padding:12px 14px}
+#mission{position:absolute;top:14px;left:14px;width:280px}
+#stats{position:absolute;top:14px;right:14px;width:220px}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#ffffffb8}
+#toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-weight:800;color:#ffe0a0;white-space:nowrap}
+#prompt{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);font-weight:700;color:#ffe0a0}
+#actions{position:absolute;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(4,62px);gap:6px;pointer-events:auto}
+.action{background:#111d;color:#fff;border:1px solid #ffffff38;border-radius:9px;padding:8px 4px;font-size:12px;min-height:56px}
+.action b{display:block;font-size:18px;color:var(--gold)}
+#controls{position:absolute;left:14px;bottom:14px;font-size:12px;color:#e4e9ee}
+#bar{height:7px;background:#ffffff25;border-radius:10px;overflow:hidden;margin-top:6px}
+#fill{height:100%;width:0;background:#e8a94e}
+#end{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:#071018dd}
+#end .modal{text-align:center}
+.small{font-size:12px;color:#b9c5ce}
 </style>
 </head>
 <body>
-
-<div id="start">
-<div class="modal">
-<h1>下課鐘之前 2.0</h1>
-<p>歡迎來到你的校園生活。</p>
-<p>這是一個可以自由探索的第一人稱 3D 校園世界。</p>
-<p>
-WASD：移動<br>
-滑鼠：轉動視角<br>
-Shift：跑步<br>
-E：互動<br>
-1–8：執行不同動作<br>
-Esc：暫停
-</p>
-<button id="startBtn">開始遊戲</button>
-<p id="error" style="color:#ffb3a8"></p>
+<div id="overlay">
+ <div class="modal">
+  <div class="small">OPEN-WORLD SCHOOL LIFE SIMULATOR · 04</div>
+  <h1>下課鐘之前</h1>
+  <p>校園開放世界原型 4.0。從課桌座位開始，體驗有課堂動作的教室、校園與街道。老師會講課、寫板書及巡視；同學會聽課、寫字、看黑板和舉手。</p>
+  <p><b>操作：</b> WASD 移動、滑鼠轉向、Shift 跑步、F 坐下／站起、E 互動。右下角可直接點擊動作，不必背鍵盤。</p>
+  <p class="small">這是以 Three.js 即時生成的遊戲原型，人物與動畫仍是程序化簡化模型，並非 GTA V 等級的美術資產。</p>
+  <button id="startBtn">進入教室</button>
+  <p id="loadError" class="small"></p>
+ </div>
 </div>
-</div>
-
-<div id="ending" style="display:none">
-<div class="modal">
-<h1 id="endTitle"></h1>
-<p id="endText"></p>
-<button onclick="location.reload()">重新開始</button>
-</div>
-</div>
-
+<div id="end"><div class="modal"><h1 id="endTitle">本節課結束</h1><p id="endText"></p><button onclick="location.reload()">重新開始</button></div></div>
 <div id="hud">
-<div id="mission" class="panel">
-<b>今日任務</b>
-<p id="task">探索校園</p>
-<p id="count">0 / 5</p>
-</div>
-<div id="stats" class="panel">
-時間：<b id="time">300</b> 秒
-<p>警告：<b id="warnings">0 / 4</b></p>
-老師注意度
-<div id="bar"><div id="fill"></div></div>
-<p id="status">目前安全</p>
-</div>
-<div id="cross">＋</div>
-<div id="message"></div>
-<div id="action"></div>
-<div id="hint" class="panel">
-WASD 移動 · Shift 跑步 · E 互動 · 1–8 動作
-</div>
+ <div id="mission" class="glass"><b>本節課任務</b><p id="task" style="margin:8px 0">和附近同學聊聊天</p><span class="small" id="progress">0 / 5</span></div>
+ <div id="stats" class="glass">課堂時間：<b id="time">05:00</b><p style="margin:7px 0">老師警告：<b id="warn">0 / 4</b></p>老師注意度<div id="bar"><div id="fill"></div></div><div class="small" id="status">目前安全</div></div>
+ <div id="center">＋</div><div id="toast"></div><div id="prompt"></div>
+ <div id="controls" class="glass">WASD 移動 · Shift 跑步 · F 坐下／站起 · E 互動 · 1–8 動作</div>
+ <div id="actions">
+  <button class="action" data-act="phone"><b>📱</b>手機 [1]</button>
+  <button class="action" data-act="snack"><b>🍪</b>吃東西 [2]</button>
+  <button class="action" data-act="plane"><b>✈️</b>摺紙飛機 [3]</button>
+  <button class="action" data-act="talk"><b>💬</b>聊天 [4]</button>
+  <button class="action" data-act="write"><b>✏️</b>寫作業 [5]</button>
+  <button class="action" data-act="book"><b>📖</b>看課外書 [6]</button>
+  <button class="action" data-act="sleep"><b>😴</b>趴桌休息 [7]</button>
+  <button class="action" data-act="hand"><b>🙋</b>舉手 [8]</button>
+ </div>
 </div>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-// ===== 基本設定 =====
-
+const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9dc5dd);
-scene.fog=new THREE.Fog(0x9dc5dd,45,140);
-
-const camera=new THREE.PerspectiveCamera(
-75,innerWidth/innerHeight,.1,250
-);
-
+scene.background=new THREE.Color(0x9eb9ca);
+scene.fog=new THREE.Fog(0x9eb9ca,48,175);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,260);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x64705b,2));
-
-const sun=new THREE.DirectionalLight(0xffedcf,2.5);
-sun.position.set(-30,50,30);
-sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xdcecff,0x68604c,1.8));
+const sun=new THREE.DirectionalLight(0xffe5c3,2.5);
+sun.position.set(-35,55,28);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-90;sun.shadow.camera.right=90;
+sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
 scene.add(sun);
+const fillLight=new THREE.PointLight(0xffe8c9,.55,65);fillLight.position.set(0,12,-30);scene.add(fillLight);
 
-const mat=c=>new THREE.MeshStandardMaterial({color:c});
-
-function box(x,y,z,w,h,d,color){
-const o=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),mat(color)
-);
-o.position.set(x,y,z);
-o.castShadow=true;
-o.receiveShadow=true;
-scene.add(o);
-return o;
-}
-
-// ===== 地圖 =====
-
-// 校園
-box(0,-.3,0,125,.5,125,0x66835a);
-
-// 操場
-box(0,-.01,5,70,.1,40,0x9b997d);
-
-// 跑道
-for(let x=-35;x<=35;x+=2){
-box(x,.05,5,.08,.02,38,0xe0d7b8);
-}
-
-// 教學大樓：保留前方出口
-box(-5,3,-35,65,6,30,0xe0d9ca);
-box(-5,6.2,-35,67,.5,32,0x566b7a);
-
-// 窗戶
-for(let x=-34;x<25;x+=8){
-box(x,3,-19,5,2.8,.2,0x80b9ca);
-}
-
-// 教室
-box(-5,.05,-35,55,.15,24,0xc5bba7);
-
-for(let z=-43;z<-27;z+=5){
-for(let x=-25;x<20;x+=8){
-box(x,1,z,3,.2,1.5,0x936e4c);
-box(x-1,.5,z,.15,1,.15,0x303030);
-box(x+1,.5,z,.15,1,.15,0x303030);
-}
-}
-
-// 黑板
-box(-5,2,-47,12,2,.2,0x315843);
-
-// 校園大門：兩側門柱，中間留通道
-box(-25,3,25,1,6,1,0x555e64);
-box(25,3,25,1,6,1,0x555e64);
-box(-12,5,25,25,.5,.7,0x526778);
-box(12,5,25,25,.5,.7,0x526778);
-
-// 校外街道
-box(0,-.01,40,130,.2,18,0x42474b);
-box(0,-.01,54,130,.2,12,0xa9a79d);
-
-// 人行道
-box(0,.02,30,130,.15,5,0xb6b3a7);
-box(0,.02,62,130,.15,5,0xb6b3a7);
-
-// 店鋪
-const shops=[];
-
-function shop(x,name,color){
-box(x,3,76,12,6,13,color);
-box(x,6.3,69.3,12.5,.5,1,0x354b59);
-box(x,2.8,69.3,6,3,.15,0x91c3d0);
-box(x,1.5,82.6,2,3,.2,0x79543b);
-shops.push({x,z:76,name});
-}
-
-shop(-42,'便利商店',0xd5bc91);
-shop(-14,'文具店',0x829e91);
-shop(14,'飲料店',0xb78b91);
-shop(42,'書店',0x8a9db7);
-
-// 校外房屋
-for(let i=0;i<12;i++){
-const x=-65+i*12;
-if(Math.abs(x)<48)continue;
-box(x,5,95,10,10,12,0xc6b9a4);
-}
-
-// 樹木
-for(let i=0;i<50;i++){
-const x=Math.random()*115-57;
-const z=Math.random()*115-55;
-if(z>-48&&z<25)continue;
-box(x,1.5,z,.5,3,.5,0x755339);
-const crown=new THREE.Mesh(
-new THREE.SphereGeometry(2,10,8),mat(0x47764a)
-);
-crown.position.set(x,4,z);
-scene.add(crown);
-}
-
-// ===== 人物 =====
-
-function person(x,z,color,role){
-const g=new THREE.Group();
-
-const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(.38,.8,4,8),
-mat(color)
-);
-body.position.y=1.15;
-body.castShadow=true;
-g.add(body);
-
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.3,12,12),
-mat(0xd8a17d)
-);
-head.position.y=1.95;
-g.add(head);
-
-const legs=[];
-for(const s of [-1,1]){
-const leg=new THREE.Mesh(
-new THREE.CapsuleGeometry(.13,.65,3,6),
-mat(0x242a31)
-);
-leg.position.set(s*.17,.4,0);
-g.add(leg);
-legs.push(leg);
-}
-
-g.position.set(x,0,z);
-g.userData={role,legs,phase:Math.random()*6};
-scene.add(g);
-return g;
-}
-
-const teacher=person(-5,-46,0x913f3f,'teacher');
-
-const people=[
-person(-15,-32,0x4f7899,'student'),
-person(5,-32,0x8c7198,'student'),
-person(15,-37,0x5b8c69,'student'),
-person(-20,-5,0xb27a4c,'student'),
-person(10,5,0x547c9a,'student'),
-person(-30,48,0x8c7198,'student'),
-person(30,49,0x638b70,'student'),
-person(-12,75,0xb17b50,'shopkeeper'),
-person(15,75,0x547b9a,'shopkeeper')
-];
-
-// ===== 玩家 =====
-
-const player={
-x:-5,z:-30,yaw:0,pitch:0
+const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={
+skin:[0xd7a27f,0xb97855,0xf0c5a0,0x9b674e,0xe0ad88].map(c=>mat(c)),
+hair:[0x211a18,0x35251d,0x55402e,0x17191d,0x6a4933].map(c=>mat(c)),
+shirt:[0x536b82,0x8a657b,0x63816e,0xb18b60,0x8b8e98,0x344b63,0x9a6559].map(c=>mat(c)),
+pants:[0x303944,0x44464a,0x28364a,0x574c43].map(c=>mat(c)),
+wood:mat(0x806044),desk:mat(0x9a7955),floor:mat(0xbab3a5),wall:mat(0xd8d2c6),
+glass:new THREE.MeshPhysicalMaterial({color:0x91bdca,roughness:.16,metalness:.08,transparent:true,opacity:.62}),
+black:mat(0x20252a),white:mat(0xf0eee7),green:mat(0x55734e)
 };
+function box(parent,x,y,z,w,h,d,material,shadow=true){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o;
+}
+function sphere(parent,x,y,z,sx,sy,sz,material){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material);
+ o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o;
+}
+function cyl(parent,x,y,z,r1,r2,h,material){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),material);
+ o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;
+}
 
-camera.position.set(player.x,1.7,player.z);
+// Ground and school campus
+box(scene,0,-.35,15,180,.6,180,mat(0x71865e));
+box(scene,0,-.02,42,180,.12,20,mat(0x41464b));
+box(scene,0,.02,31,180,.15,4,mat(0xb4b0a5));
+box(scene,0,.02,53,180,.15,4,mat(0xb4b0a5));
+for(let x=-85;x<90;x+=9)box(scene,x,.06,42,.13,.03,10,mat(0xe4ddc7),false);
 
-// 第一人稱手臂
-const hands=new THREE.Group();
-camera.add(hands);
+// School building, front facade and doorway
+box(scene,0,4,-36,64,8,38,mats.wall);
+box(scene,0,8.1,-36,66,.5,40,mat(0x596b78));
+box(scene,-33,2,-17,1,4,1,mat(0x444c53));
+box(scene,33,2,-17,1,4,1,mat(0x444c53));
+for(let x=-28;x<=28;x+=8){
+ if(Math.abs(x)<5)continue;
+ box(scene,x,4,-16,5,3,.18,mats.glass);
+ box(scene,x,5.65,-16,5,.12,.3,mat(0xeee6d7));
+}
+box(scene,-8,1.5,-16,3,3,.3,mats.wood);
+box(scene,8,1.5,-16,3,3,.3,mats.wood);
+// Main corridor beyond classroom
+box(scene,0,.0,-4,58,.25,22,mat(0xbab4a7));
+// Classroom room floor and side walls, open front facing z+
+box(scene,0,.02,-34,54,.2,25,mats.floor);
+box(scene,-27,2.3,-34,.5,4.6,25,mats.wall);
+box(scene,27,2.3,-34,.5,4.6,25,mats.wall);
+box(scene,0,4.7,-46,54,.5,.5,mats.wall);
+box(scene,0,4.7,-22,54,.5,.5,mats.wall);
+box(scene,0,5.1,-34,54,.3,25,mat(0xe6e0d5));
+box(scene,-26.5,2,-34,.25,4,25,mat(0xaaa397));
+box(scene,26.5,2,-34,.25,4,25,mat(0xaaa397));
+// windows on classroom side
+for(let x=-22;x<=22;x+=11)box(scene,x,2.8,-46,5,2.1,.12,mats.glass);
+// board / teacher podium
+box(scene,0,2.5,-45.55,13,2.2,.2,mat(0x28523d));
+box(scene,0,1,-43.7,6,1.1,1.2,mats.wood);
+box(scene,0,1.3,-43.1,5,.08,.8,mat(0x4b3427));
+// ceiling lights
+for(let x=-20;x<=20;x+=10){box(scene,x,4.85,-34,3,.08,.7,mat(0xfff0c7),false);}
+
+// desks and chairs
+const deskPositions=[];
+for(let row=0;row<4;row++){
+ for(let col=0;col<5;col++){
+  const x=-19+col*9.5,z=-26-row*5.2;
+  deskPositions.push({x,z});
+  const d=new THREE.Group();scene.add(d);
+  box(d,x,.92,z,2.7,.16,1.45,mats.desk);
+  for(const dx of [-1.12,1.12])for(const dz of [-.52,.52])box(d,x+dx,.45,z+dz,.09,.9,.09,mats.black);
+  // chair behind desk (toward rear)
+  box(d,x,.52,z+1.7,1.15,.12,.95,mat(0x4b5963));
+  for(const dx of [-.48,.48])for(const dz of [1.35,2.05])box(d,x+dx,.25,z+dz,.07,.5,.07,mats.black);
+ }
+}
+// Player's own desk and chair: placed directly in front of the starting seated camera
+box(scene,0,.92,-36.4,2.9,.16,1.55,mats.desk);
+for(const dx of [-1.2,1.2])for(const dz of [-.62,.62])box(scene,dx,.45,-36.4+dz,.09,.9,.09,mats.black);
+box(scene,0,.52,-33.9,1.2,.12,.95,mat(0x4b5963));
+for(const dx of [-.5,.5])for(const dz of [-.4,.4])box(scene,dx,.25,-33.9+dz,.07,.5,.07,mats.black);
+
+// props on desks
+for(let i=0;i<deskPositions.length;i++){
+ const p=deskPositions[i];
+ box(scene,p.x-.45,1.04,p.z-.12,.65,.035,.85,mat(i%3===0?0x476c8c:0xe4dfd2));
+ box(scene,p.x+.55,1.07,p.z-.1,.22,.08,.16,mat(0x242b35));
+}
+
+// School gate, sports field and street
+box(scene,-31,3,24,1,6,1,mat(0x59616a));
+box(scene,31,3,24,1,6,1,mat(0x59616a));
+box(scene,0,5.9,24,62,.4,.8,mat(0x59616a));
+box(scene,0,.3,8,55,.5,30,mat(0x8b8a75));
+for(let x=-24;x<=24;x+=12)box(scene,x,.58,8,8,.06,.12,mat(0xe8e0c8));
+box(scene,0,.2,75,180,.3,22,mat(0x41464b));
+box(scene,0,.25,62,180,.3,5,mat(0xb6b1a5));
+box(scene,0,.25,88,180,.3,5,mat(0xb6b1a5));
+for(let x=-85;x<90;x+=12){
+ box(scene,x,.42,75,.18,.03,11,mat(0xe5dfca),false);
+}
+// Shops with actual interiors
+const shops=[];
+function makeShop(x,name,color){
+ const g=new THREE.Group();scene.add(g);
+ box(g,x,2.5,105,13,5,12,mat(color));
+ box(g,x,5.2,98.8,13.4,.45,1,mat(0x354b58));
+ box(g,x,2.7,98.8,7,3.1,.12,mats.glass);
+ box(g,x-4.2,1.5,98.65,1.8,3,.18,mats.wood);
+ box(g,x,4.8,98.45,5,.45,.12,mat(0xf3d89d));
+ // interior floor, counter and shelves visible through glass
+ box(g,x,.12,105,12.5,.18,11,mat(0xc7b99e));
+ box(g,x,1,100.5,7,.9,.8,mat(0x76543b));
+ for(let i=0;i<3;i++){
+  box(g,x-4+i*4,1.7,108,2.8,2.8,.45,mat(0x8a684a));
+  for(let j=0;j<3;j++)box(g,x-4+i*4,1+j*.65,107.72,2,.12,.5,mat([0x8eae8c,0xc68a62,0x7194b5][j]));
+ }
+ shops.push({x,z:105,name});
+}
+makeShop(-48,'便利商店',0xc9b38b);
+makeShop(-16,'文具店',0x8da99a);
+makeShop(16,'飲料店',0xb78f91);
+makeShop(48,'書店',0x8d9db5);
+
+// Trees, benches, lamps, planters
+for(let i=0;i<46;i++){
+ const x=-82+Math.random()*164,z=-5+Math.random()*115;
+ if(z>-48&&z<-20)continue;
+ const trunk=cyl(scene,x,1.4,z,.28,.42,2.8,mat(0x755239));
+ sphere(scene,x,4,z,1.8,2.1,1.8,mat(i%2?0x4c7548:0x5b8050));
+}
+for(let x=-26;x<=26;x+=13){
+ box(scene,x,.7,17,4,.2,1.2,mat(0x795b40));
+ for(let dx of [-1.7,1.7])box(scene,x+dx,.35,17,.12,.7,.12,mats.black);
+}
+for(let x=-75;x<=75;x+=15){
+ cyl(scene,x,2.5,62,.08,.08,5,mat(0x343c42));
+ sphere(scene,x,5,62,.35,.18,.35,mat(0xffe5a3));
+}
+
+// Character creation: face with eyes, brows, nose, mouth, ears, hair, limbs
+function createPerson(x,z,role,index=0){
+ const root=new THREE.Group();scene.add(root);root.position.set(x,0,z);
+ const skin=mats.skin[index%mats.skin.length],hair=mats.hair[index%mats.hair.length];
+ const shirt=mats.shirt[index%mats.shirt.length],pants=mats.pants[index%mats.pants.length];
+ const torso=new THREE.Group();root.add(torso);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,5,10),shirt);
+ body.position.y=1.12;body.castShadow=true;torso.add(body);
+ // neck/head
+ cyl(torso,0,1.65,0,.12,.14,.25,skin);
+ const head=new THREE.Group();head.position.set(0,1.98,0);torso.add(head);
+ sphere(head,0,0,0,.29,.36,.27,skin);
+ // ears
+ sphere(head,-.29,-.02,0,.07,.11,.07,skin);sphere(head,.29,-.02,0,.07,.11,.07,skin);
+ // hair cap + fringe
+ sphere(head,0,.19,-.015,.305,.19,.29,hair);
+ sphere(head,0,.09,.22,.28,.12,.1,hair);
+ // eyes facing local +Z
+ for(const ex of [-.105,.105]){
+  sphere(head,ex,.035,.246,.055,.047,.025,mats.white);
+  sphere(head,ex,.035,.27,.025,.032,.014,mat(0x30231e));
+  sphere(head,ex-.012,.052,.283,.009,.01,.006,mats.white);
+  box(head,ex,.115,.245,.11,.025,.035,hair);
+ }
+ // nose and mouth
+ sphere(head,0,-.045,.285,.045,.065,.05,skin);
+ box(head,0,-.17,.264,.105,.025,.018,mat(0x824b49));
+ // arms and hands
+ const arms=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.39,1.4,0);torso.add(pivot);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,8),shirt);upper.position.y=-.25;pivot.add(upper);
+  const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.4,4,8),skin);fore.position.set(0,-.66,.02);pivot.add(fore);
+  sphere(pivot,0,-.91,.04,.09,.1,.1,skin);arms.push(pivot);
+ }
+ // legs
+ const legs=[];
+ for(const side of [-1,1]){
+  const leg=new THREE.Group();leg.position.set(side*.16,.72,0);root.add(leg);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,4,8),pants);thigh.position.y=-.28;leg.add(thigh);
+  const shoe=box(leg,0,-.65,.1,.22,.13,.38,mat(0x24272b));legs.push(leg);
+ }
+ // Students sit at their desks: lower the torso and fold legs forward.
+ if(role==='student' && z<-20 && z>-50){
+  root.position.y=.12;
+  torso.position.y=-.17;
+  legs.forEach((leg)=>{leg.rotation.x=1.28;});
+  arms.forEach((arm)=>{arm.rotation.x=1.0;});
+ }
+ root.userData={role,head,torso,arms,legs,phase:Math.random()*6,baseY:0,look:Math.random()*3};
+ return root;
+}
+
+// Teacher and dense classmates
+const teacher=createPerson(0,-44,'teacher',3);teacher.rotation.y=Math.PI;
+const npcs=[];
+let idx=0;
+for(let row=0;row<4;row++){
+ for(let col=0;col<5;col++){
+  const x=-19+col*9.5,z=-26-row*5.2+1.6;
+  // leave player's own seat empty
+  if(row===2&&col===2)continue;
+  const p=createPerson(x,z,'student',idx++);
+  p.rotation.y=Math.PI;
+  npcs.push(p);
+ }
+}
+// Corridor and outdoor pedestrians
+for(let i=0;i<9;i++){
+ const p=createPerson(-23+(i%5)*11,-8+Math.floor(i/5)*5,'student',idx++);
+ npcs.push(p);
+}
+for(let i=0;i<12;i++){
+ const p=createPerson(-65+(i%6)*25,48+Math.floor(i/6)*17,'pedestrian',idx++);
+ p.rotation.y=Math.PI; npcs.push(p);
+}
+for(const s of shops){
+ const clerk=createPerson(s.x,101,'clerk',idx++);
+ clerk.rotation.y=Math.PI;
+ npcs.push(clerk);
+}
+
+// Player starts seated at own desk, visible desk and hands
+const player={x:0,z:-33.2,yaw:0,pitch:0,seated:true};
+const handRig=new THREE.Group();camera.add(handRig);
+const handMat=mat(0xd9a783);
+for(const side of [-1,1]){
+ const palm=sphere(handRig,side*.24,-.42,-.62,.12,.075,.16,handMat);
+ const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.42,4,8),mats.shirt[0]);
+ sleeve.position.set(side*.24,-.34,-.42);sleeve.rotation.x=-.8;handRig.add(sleeve);
+}
+const book=box(handRig,0,-.55,-.85,.55,.035,.65,mat(0x526d87),false);
+// First-person held objects. Hands stay visible whether seated or standing.
+const held=new THREE.Group();handRig.add(held);
+const phone=box(held,.31,-.30,-.68,.19,.32,.035,mat(0x20252b),false);
+box(held,.31,-.30,-.657,.16,.27,.008,mat(0x6ea5c7),false);
+const snack=sphere(held,.31,-.31,-.68,.12,.09,.12,mat(0xc98b45));
+const pencil=cyl(held,.31,-.31,-.68,.018,.018,.42,mat(0xe5c34f));pencil.rotation.x=Math.PI/2;
+const heldBook=box(held,.31,-.34,-.68,.34,.035,.42,mat(0x536f91),false);
+const plane=new THREE.Group();held.add(plane);
+const wing=new THREE.Mesh(new THREE.ConeGeometry(.18,.48,3),mat(0xf0eee7));wing.rotation.x=Math.PI/2;wing.position.set(.31,-.28,-.68);plane.add(wing);
+const heldParts={phone,snack,plane,pencil,heldBook};
+Object.values(heldParts).forEach(o=>o.visible=false);
+let handAction='',handActionTime=0;
+camera.position.set(player.x,1.22,player.z);
 scene.add(camera);
 
-const hand=new THREE.Mesh(
-new THREE.BoxGeometry(.23,.3,.55),
-mat(0xd8a17d)
-);
-hand.position.set(.48,-.48,-.7);
-hands.add(hand);
-
-const keys={};
-let started=false;
-let ended=false;
-let time=300;
-let warning=0;
-let attention=0;
-let cooldown=0;
-let actionTime=0;
-let progress=0;
-
-const missions=[
-'和教室裡的同學聊天',
-'走出教學大樓',
-'離開校園大門',
-'進入任意一家商店',
-'和校外的人物互動'
+let started=false,ended=false,remaining=300,warnings=0,attention=0,actionCooldown=0,taskIndex=0,toastTime=0;
+const tasks=[
+'在座位上和附近同學互動',
+'站起來並走出教室',
+'走出教學大樓到校園',
+'穿過校門到校外街道',
+'進入一家商店並和店員互動'
 ];
-
-function say(t){
-document.getElementById('message').textContent=t;
-actionTime=2.5;
+function toast(t){$('toast').textContent=t;toastTime=2.5}
+function updateTask(){ $('task').textContent=tasks[taskIndex]||'所有任務已完成';$('progress').textContent=taskIndex+' / 5'; }
+function completeTask(){
+ taskIndex++;updateTask();toast('任務完成！');
+ if(taskIndex>=5)finish(true);
 }
-
 function finish(win){
-ended=true;
-document.exitPointerLock?.();
-
-document.getElementById('ending').style.display='grid';
-document.getElementById('endTitle').textContent=
-win?'成功完成任務！':'老師發現你了！';
-
-document.getElementById('endText').textContent=
-win?'你成功探索校園並完成所有任務。':
-'警告次數太多，遊戲結束。';
+ ended=true;document.exitPointerLock?.();
+ $('end').style.display='grid';
+ $('endTitle').textContent=win?'成功下課！':'被老師發現了！';
+ $('endText').textContent=win?'你完成了所有探索任務。':'老師警告次數達到上限，本局結束。';
 }
-
-function complete(){
-progress++;
-document.getElementById('count').textContent=
-progress+' / 5';
-
-if(progress>=5){
-finish(true);
-}else{
-say('任務完成！');
-document.getElementById('task').textContent=
-missions[progress];
+function begin(){
+ renderer.domElement.requestPointerLock();
 }
-}
-
-// ===== 開始遊戲：使用事件監聽，避免舊版按鈕錯誤 =====
-
-document.getElementById('startBtn').addEventListener('click',()=>{
-renderer.domElement.requestPointerLock();
-});
-
+$('startBtn').addEventListener('click',begin);
 document.addEventListener('pointerlockchange',()=>{
-if(document.pointerLockElement===renderer.domElement){
-started=true;
-document.getElementById('start').style.display='none';
-}else if(started&&!ended){
-started=false;
-document.getElementById('start').style.display='grid';
-}
+ if(document.pointerLockElement===renderer.domElement){
+  started=true;$('overlay').style.display='none';$('hud').style.display='block';
+ }else if(started&&!ended){
+  started=false;$('overlay').style.display='grid';
+ }
 });
-
+document.addEventListener('pointerlockerror',()=>{$('loadError').textContent='瀏覽器未允許滑鼠鎖定，請使用 Chrome/Edge，並在開始後點擊遊戲畫面。';});
 document.addEventListener('mousemove',e=>{
-if(document.pointerLockElement!==renderer.domElement)return;
-player.yaw-=e.movementX*.002;
-player.pitch-=e.movementY*.002;
-player.pitch=THREE.MathUtils.clamp(player.pitch,-1.15,1.15);
+ if(document.pointerLockElement!==renderer.domElement)return;
+ player.yaw-=e.movementX*.0021;
+ player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0018,-1.05,1.05);
 });
-
+const keys={};
 document.addEventListener('keydown',e=>{
-keys[e.code]=true;
-if(!started)return;
-
-if(e.code==='KeyE')interact();
-
-const actions={
-Digit1:['📱','你拿出手機看了一下'],
-Digit2:['🍪','你拿出點心吃了一口'],
-Digit3:['✈️','你摺了一架紙飛機'],
-Digit4:['💬','你轉頭和同學聊天'],
-Digit5:['📖','你拿出課外讀物'],
-Digit6:['🙋','你舉手和老師互動'],
-Digit7:['😴','你趴在桌上休息'],
-Digit8:['📝','你開始寫筆記']
-};
-
-if(actions[e.code]&&cooldown<=0){
-const [icon,description]=actions[e.code];
-say(description);
-document.getElementById('action').textContent=icon;
-cooldown=1.5;
-
-if(player.z<-20&&player.z>-50){
-attention=Math.min(1,attention+.16);
-}
-}
+ keys[e.code]=true;
+ if(!started)return;
+ if(e.code==='KeyE')interact();
+ if(e.code==='KeyF')toggleSeat();
+ const map={Digit1:'phone',Digit2:'snack',Digit3:'plane',Digit4:'talk',Digit5:'write',Digit6:'book',Digit7:'sleep',Digit8:'hand'};
+ if(map[e.code])doAction(map[e.code]);
 });
-
 document.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>doAction(b.dataset.act)));
 
-// ===== 互動 =====
-
+function toggleSeat(){
+ if(player.seated){
+  player.seated=false;camera.position.y=1.7;handRig.visible=true;
+  toast('你站起來了。WASD 可以移動。');
+  if(taskIndex===0)completeTask();
+ }else{
+  // sit only near the player's original desk
+  if(Math.hypot(player.x,player.z+33.2)<2.7){
+   player.seated=true;camera.position.y=1.22;toast('你坐回自己的座位。');
+  }else toast('要回到自己的座位附近才能坐下。');
+ }
+}
+function doAction(a){
+ if(!started||actionCooldown>0)return;
+ actionCooldown=1.0;
+ const names={
+ phone:'你拿起手機看訊息',snack:'你偷偷吃了一口零食',
+ plane:'你摺起一架紙飛機',talk:'你轉頭和同學聊天',
+ write:'你拿起筆寫作業',book:'你翻開課外書',
+ sleep:'你趴在桌上休息',hand:'你舉手示意'
+ };
+ toast(names[a]);
+ // Show a matching object in the player's hands and animate the first-person arms.
+ handAction=a;handActionTime=1.25;
+ Object.values(heldParts).forEach(o=>o.visible=false);
+ if(a==='phone')heldParts.phone.visible=true;
+ if(a==='snack')heldParts.snack.visible=true;
+ if(a==='plane')heldParts.plane.visible=true;
+ if(a==='write')heldParts.pencil.visible=true;
+ if(a==='book')heldParts.heldBook.visible=true;
+ if(a==='sleep')handRig.rotation.x=-.28;
+ if(a==='hand')handRig.rotation.z=-.35;
+ if(a==='talk'){
+  const n=nearestNPC(4);
+  if(n){toast('同學：等下下課一起去買飲料！');if(taskIndex===0)completeTask();}
+  else toast('附近沒有同學可以聊天。');
+ }
+ if(player.z<-20&&player.z>-48&&a!=='write'&&a!=='hand')attention=Math.min(1,attention+.17);
+}
+function nearestNPC(max=4){
+ let best=null,dist=max;
+ for(const n of npcs){const d=Math.hypot(n.position.x-player.x,n.position.z-player.z);if(d<dist){dist=d;best=n}}
+ return best;
+}
 function interact(){
-let nearest=null;
-let distance=4;
-
-for(const p of people.concat([teacher])){
-const d=Math.hypot(
-p.position.x-player.x,
-p.position.z-player.z
-);
-if(d<distance){
-nearest=p;
-distance=d;
-}
-}
-
-if(nearest){
-if(nearest.userData.role==='teacher'){
-say('老師：請專心上課！');
-attention=Math.min(1,attention+.4);
-return;
+ const n=nearestNPC(3.7);
+ if(n){
+  if(n.userData.role==='clerk'){toast('店員：歡迎光臨！');if(taskIndex===4)completeTask();}
+  else{toast('同學：嗨！你在忙什麼？');if(taskIndex===0)completeTask();}
+  return;
+ }
+ if(player.z>-18&&player.z<-8){toast('你已經走出教室，繼續探索走廊。');if(taskIndex===1)completeTask();return;}
+ if(player.z>-3&&player.z<24){toast('你正在校園裡。');if(taskIndex===2)completeTask();return;}
+ if(player.z>24&&player.z<65){toast('你已經走出校門，來到校外街道。');if(taskIndex===3)completeTask();return;}
+ for(const s of shops){
+  if(Math.hypot(s.x-player.x,105-player.z)<9){toast('你走進了'+s.name+'。可以和店員互動。');return;}
+ }
+ toast('附近沒有可以互動的對象。');
 }
 
-say('NPC：你好！今天過得如何？');
-
-if(progress===0||progress===4)complete();
-return;
+// NPC animation and head-turning
+function animateNPC(n,dt,t){
+ const u=n.userData;u.phase+=dt;
+ const wave=Math.sin(u.phase*2);
+ if(u.role==='teacher'){
+  // Teacher cycles through explaining, writing on the board, and scanning the class.
+  const cycle=(u.phase%12);
+  u.head.rotation.y=cycle<4?Math.sin(u.phase*1.8)*.16:(cycle<8?-.12:Math.sin(u.phase*1.2)*.48);
+  u.head.rotation.x=cycle<4?-.08:(cycle<8?.12:0);
+  u.arms[0].rotation.x=cycle<4?-.65+Math.sin(u.phase*3)*.18:(cycle<8?-.2:0);
+  u.arms[0].rotation.z=cycle<4?.35+Math.sin(u.phase*2)*.18:(cycle<8?-.15:0);
+  u.arms[1].rotation.x=cycle<4?-.25:(cycle<8?-.95+Math.sin(u.phase*5)*.22:-.1);
+  u.arms[1].rotation.z=cycle<4?-.2:(cycle<8?-.45:0);
+  n.position.x=Math.sin(u.phase*.25)*.28;
+  return;
+ }
+ if(u.role==='student' && n.position.z<-20 && n.position.z>-50){
+  // Seated classroom routines: writing, looking at the board, occasional hand-raising.
+  const mode=Math.floor((u.phase+u.look*2)%10);
+  u.head.rotation.y=mode<5?Math.sin(u.phase*.7+u.look)*.07:(mode<8?Math.sin(u.phase*1.3)*.2:0);
+  u.head.rotation.x=mode<5?.12+Math.sin(u.phase*4)*.025:(mode<8?-.06:0);
+  u.arms[0].rotation.x=mode<5?1.18+Math.sin(u.phase*5)*.08:1.0;
+  u.arms[1].rotation.x=mode<5?1.18+Math.sin(u.phase*4.4+1)*.08:1.0;
+  if(mode===9){u.arms[1].rotation.z=2.45+Math.sin(u.phase*4)*.08;}
+  else u.arms[1].rotation.z=0;
+  u.legs.forEach((leg,i)=>{leg.rotation.x=1.28+Math.sin(u.phase*.7+i)*.025;});
+  return;
+ }
+ // Hallway and street characters look around, walk in place, and gesture.
+ const moving=u.role==='pedestrian';
+ u.legs.forEach((leg,i)=>{leg.rotation.x=moving?Math.sin(u.phase*3+i*Math.PI)*.45:Math.sin(u.phase*1.3+i*Math.PI)*.035});
+ u.arms[0].rotation.x=moving?-.25+wave*.2:Math.sin(u.phase*1.2)*.035;
+ u.arms[1].rotation.x=moving?.25-wave*.2:Math.sin(u.phase*1.2+1)*.035;
+ u.head.rotation.y=Math.sin(u.phase*.45+u.look)*.12;
+ if(u.role==='student'&&Math.sin(u.phase*.35+u.look)>0.97){u.head.rotation.x=.18}else{u.head.rotation.x=0}
 }
-
-for(const s of shops){
-if(Math.hypot(s.x-player.x,s.z-player.z)<9){
-say('歡迎來到'+s.name+'！');
-if(progress===3)complete();
-return;
-}
-}
-
-if(player.z>-22&&player.z<-15){
-say('你走出了教學大樓。');
-if(progress===1)complete();
-return;
-}
-
-if(player.z>22&&player.z<30){
-say('你已經離開校園！');
-if(progress===2)complete();
-return;
-}
-
-say('附近沒有可以互動的對象。');
-}
-
-// ===== 遊戲主迴圈 =====
 
 let last=performance.now();
-
-function animate(now){
-requestAnimationFrame(animate);
-
-const dt=Math.min((now-last)/1000,.04);
-last=now;
-
-if(started&&!ended){
-
-time-=dt;
-cooldown=Math.max(0,cooldown-dt);
-actionTime-=dt;
-
-if(time<=0){
-finish(progress>=5);
-return;
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ const t=now/1000;
+ if(started&&!ended){
+  remaining-=dt;actionCooldown=Math.max(0,actionCooldown-dt);
+  if(remaining<=0){remaining=0;finish(taskIndex>=5);return}
+  if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent=''}
+  if(!player.seated){
+   const f=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+   const r=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+   const v=new THREE.Vector3();
+   if(keys.KeyW)v.add(f);if(keys.KeyS)v.sub(f);if(keys.KeyD)v.add(r);if(keys.KeyA)v.sub(r);
+   if(v.lengthSq()>0){
+    v.normalize();const speed=keys.ShiftLeft?8.2:4.6;
+    player.x+=v.x*speed*dt;player.z+=v.z*speed*dt;
+   }
+  }
+  player.x=THREE.MathUtils.clamp(player.x,-86,86);
+  player.z=THREE.MathUtils.clamp(player.z,-55,118);
+  // seated camera: small head sway, standing camera at eye height
+  camera.position.x=player.x;
+  camera.position.z=player.z;
+  camera.position.y=player.seated?1.22:1.7;
+  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+  handRig.visible=true;
+  // First-person hand animation and held-object cleanup.
+  if(handActionTime>0){
+   handActionTime-=dt;
+   const k=Math.max(0,handActionTime);
+   handRig.position.y=-.02+Math.sin((1.25-k)*Math.PI)*.035;
+   if(handActionTime<=0){
+    handAction='';handRig.rotation.set(0,0,0);handRig.position.set(0,0,0);
+    Object.values(heldParts).forEach(o=>o.visible=false);
+   }
+  }else{
+   handRig.position.y=0;
+   handRig.rotation.x=THREE.MathUtils.lerp(handRig.rotation.x,0,dt*5);
+   handRig.rotation.z=THREE.MathUtils.lerp(handRig.rotation.z,0,dt*5);
+  }
+  // Teacher notices suspicious actions only in classroom
+  const inClass=player.z<-20&&player.z>-48;
+  const d=Math.hypot(player.x-teacher.position.x,player.z-teacher.position.z);
+  const toP=new THREE.Vector3(player.x-teacher.position.x,0,player.z-teacher.position.z).normalize();
+  const forwardTeacher=new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0),teacher.rotation.y);
+  const sees=inClass&&d<30&&forwardTeacher.dot(toP)>.15;
+  if(sees&&attention>0)attention=Math.min(1,attention+dt*.12);
+  else attention=Math.max(0,attention-dt*.1);
+  if(attention>=.82){
+   warnings++;attention=.18;toast('老師注意到你了！警告 +1');
+   if(warnings>=4){finish(false);return}
+  }
+  for(const n of npcs)animateNPC(n,dt,t);
+  $('time').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(Math.floor(remaining%60)).padStart(2,'0');
+  $('warn').textContent=warnings+' / 4';
+  $('fill').style.width=(attention*100)+'%';
+  $('status').textContent=attention>.5?'老師正在注意你！':'目前安全';
+  // context prompt
+  let prompt='';
+  if(nearestNPC(3.8))prompt='按 E 與人物互動';
+  else if(shops.some(s=>Math.hypot(s.x-player.x,105-player.z)<10))prompt='按 E 進入商店／與店員互動';
+  else if(player.seated)prompt='F 站起來 · 點擊右下角執行動作';
+  else if(Math.hypot(player.x,player.z+33.2)<2.7)prompt='按 F 坐回座位';
+  $('prompt').textContent=prompt;
+ }
+ renderer.render(scene,camera);
 }
-
-if(actionTime<=0){
-document.getElementById('message').textContent='';
-document.getElementById('action').textContent='';
-}
-
-// 移動
-const forward=new THREE.Vector3(
--Math.sin(player.yaw),0,-Math.cos(player.yaw)
-);
-const right=new THREE.Vector3(
-Math.cos(player.yaw),0,-Math.sin(player.yaw)
-);
-
-const move=new THREE.Vector3();
-
-if(keys.KeyW)move.add(forward);
-if(keys.KeyS)move.sub(forward);
-if(keys.KeyD)move.add(right);
-if(keys.KeyA)move.sub(right);
-
-if(move.lengthSq()>0){
-move.normalize();
-const speed=keys.ShiftLeft?10:5.5;
-player.x+=move.x*speed*dt;
-player.z+=move.z*speed*dt;
-}
-
-player.x=THREE.MathUtils.clamp(player.x,-62,62);
-player.z=THREE.MathUtils.clamp(player.z,-58,105);
-
-// 相機
-camera.position.set(player.x,1.7,player.z);
-camera.rotation.order='YXZ';
-camera.rotation.y=player.yaw;
-camera.rotation.x=player.pitch;
-
-// 手部動作
-if(move.lengthSq()>0){
-hands.position.y=Math.sin(now*.012)*.035;
-}else{
-hands.position.y=0;
-}
-
-// 老師注意度
-const inClass=player.z<-20&&player.z>-50;
-const d=Math.hypot(
-player.x-teacher.position.x,
-player.z-teacher.position.z
-);
-
-if(inClass&&d<27&&attention>0){
-attention=Math.min(1,attention+dt*.15);
-}else{
-attention=Math.max(0,attention-dt*.12);
-}
-
-if(attention>=.85){
-warning++;
-attention=.2;
-say('老師發現你了！警告 +1');
-
-if(warning>=4){
-finish(false);
-return;
-}
-}
-
-// NPC 動畫
-for(const p of people){
-p.userData.phase+=dt*3;
-p.userData.legs.forEach((leg,i)=>{
-leg.rotation.x=Math.sin(
-p.userData.phase+i*Math.PI
-)*.08;
+updateTask();
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
-}
-
-// HUD
-document.getElementById('time').textContent=
-Math.ceil(time);
-
-document.getElementById('warnings').textContent=
-warning;
-
-document.getElementById('fill').style.width=
-attention*100+'%';
-
-document.getElementById('status').textContent=
-attention>.5?'老師正在注意你！':'目前安全';
-}
-
-renderer.render(scene,camera);
-}
-
-document.getElementById('task').textContent=missions[0];
-
-window.addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-});
-
-requestAnimationFrame(animate);
-
 </script>
 </body>
 </html>
