@@ -1,794 +1,437 @@
 
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROACH HUNTER | First Person</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROACH HUNT - First Person 3D</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#211b16;color:#e9dfce;
- font-family:Georgia,"Microsoft JhengHei",sans-serif;
-}
-header{
- padding:13px 20px;background:#30251c;
- border-bottom:2px solid #73543a;
- display:flex;justify-content:space-between;align-items:center;
-}
-h1{font-size:20px;letter-spacing:3px;margin:0;color:#d5b58b}
-main{max-width:1300px;margin:auto;padding:14px}
-.hud{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:12px}
-.stat{
- background:#392c20;border:1px solid #765b40;
- padding:9px 14px;border-radius:5px;min-width:190px;
-}
-.bar{height:9px;background:#191512;margin-top:7px;border-radius:8px;overflow:hidden}
-.fill{height:100%;width:100%;transition:width .2s}
-#health{background:#a74736}
-#fear{background:#d5a04d}
-.game{
- position:relative;overflow:hidden;
- border:3px solid #76583c;border-radius:5px;
- background:#30251b;
- box-shadow:0 10px 35px #0009;
-}
-canvas{display:block;width:100%;height:auto;touch-action:manipulation}
-#alert{
- position:absolute;top:14px;left:50%;transform:translateX(-50%);
- background:#20180edb;padding:9px 15px;
- font-size:13px;border:1px solid #8c7251;
- pointer-events:none;white-space:nowrap;
-}
-#closeup{
- display:none;position:absolute;inset:0;
- background:#100c0bd9;z-index:5;
- align-items:center;justify-content:center;
- flex-direction:column;gap:15px;
-}
-#closeup.active{display:flex}
-#closeup img{max-width:85%;max-height:70%;object-fit:contain}
-#closeup .roachFace{
- font-size:100px;filter:drop-shadow(0 0 15px #a17b49);
- animation:jump .18s infinite alternate;
-}
-@keyframes jump{
- from{transform:scale(1.1) rotate(-5deg)}
- to{transform:scale(1.35) rotate(5deg)}
-}
-#closeup p{font-size:20px;color:#e3c9a5}
-#gameover{
- display:none;position:absolute;inset:0;
- background:#100c0ced;z-index:8;
- align-items:center;justify-content:center;
- flex-direction:column;text-align:center;
-}
-#gameover.active{display:flex}
-#gameover h2{color:#c47a5b;font-size:36px}
-button{
- background:#62472f;color:#f3e5cf;
- border:1px solid #98734d;padding:10px 14px;
- cursor:pointer;border-radius:4px;
-}
-button:hover{background:#806044}
-h3{color:#c8aa80;font-size:17px;margin:22px 0 10px}
-.tools{
- display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
- gap:7px;
-}
-.tool{
- background:#392c20;border:1px solid #765b40;
- text-align:center;padding:8px 3px;min-height:73px;
-}
-.tool .emoji{font-size:24px;display:block}
-.tool small{font-size:11px;color:#c9b69c}
-.tool.selected{outline:2px solid #d5b58b;background:#60452f}
-#specimens{
- display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
- gap:10px;
-}
-.specimen{
- background:#392c20;border:1px solid #765b40;
- padding:10px;border-radius:4px;
-}
-.specimen canvas{width:100%;background:#261d17}
-.specimen p{font-size:12px;color:#cbbba4}
-#inventory{color:#d7c4a6;font-size:13px}
-@media(max-width:600px){
- main{padding:7px}
- .tools{grid-template-columns:repeat(3,1fr)}
-}
+body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial,sans-serif}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:18px;left:20px;width:240px}
+.bar{height:13px;background:#333;border:1px solid #aaa;margin:5px 0 12px}
+.fill{height:100%;transition:width .2s}
+#health{background:#d33;width:100%}
+#fear{background:#e5b52d;width:0%}
+#info{position:absolute;bottom:22px;left:22px;font-size:14px}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px}
+#hint{position:absolute;bottom:22px;right:22px;text-align:right;line-height:1.7}
+#toolname{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);font-size:20px}
+#menu{display:none;position:absolute;inset:0;background:#000b;pointer-events:auto;align-items:center;justify-content:center}
+#menuPanel{background:#242424;border:1px solid #888;padding:25px;width:min(600px,90vw);max-height:80vh;overflow:auto}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tool{background:#444;color:white;border:1px solid #777;padding:12px;cursor:pointer}
+.tool:hover{background:#755b34}
+#collection{position:absolute;top:20px;right:20px;text-align:right}
+#gameover{display:none;position:absolute;inset:0;background:#000d;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
+button{padding:12px 20px;cursor:pointer}
+#start{position:absolute;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto;text-align:center;padding:20px}
 </style>
 </head>
 <body>
-<header>
- <h1>ROACH HUNTER</h1>
- <span>FIRST PERSON SURVIVAL</span>
-</header>
-
-<main>
- <div class="hud">
-  <div class="stat">
-   <b>♥ 玩家生命值</b>
-   <div class="bar"><div class="fill" id="health"></div></div>
-   <small id="healthText">100%</small>
+<div id="hud">
+  <div id="top">
+    <div>玩家生命值</div><div class="bar"><div id="health" class="fill"></div></div>
+    <div>驚嚇程度</div><div class="bar"><div id="fear" class="fill"></div></div>
   </div>
-  <div class="stat">
-   <b>◉ 心理壓力／驚嚇值</b>
-   <div class="bar"><div class="fill" id="fear"></div></div>
-   <small id="fearText">0%</small>
+  <div id="collection">標本收藏：<span id="count">0</span></div>
+  <div id="crosshair">+</div>
+  <div id="toolname">拖鞋</div>
+  <div id="info">WASD 移動｜滑鼠視線｜左鍵攻擊<br>E 收藏標本｜Tab 工具箱</div>
+  <div id="hint">注意周圍的動靜</div>
+</div>
+
+<div id="menu">
+  <div id="menuPanel">
+    <h2>工具箱</h2>
+    <p>選擇要使用的工具</p>
+    <div class="tools" id="tools"></div>
+    <p>按 Tab 關閉</p>
   </div>
-  <div class="stat">
-   <b>蟑螂數量</b>
-   <div id="count">0</div>
-  </div>
-  <div class="stat">
-   <b>已收藏標本</b>
-   <div id="collectionCount">0</div>
-  </div>
- </div>
+</div>
 
- <div class="game">
-  <canvas id="scene" width="1100" height="680"></canvas>
-  <div id="alert">注意周圍環境……</div>
-  <div id="closeup">
-   <div class="roachFace">🪳</div>
-   <p>牠就在你的眼前！</p>
-  </div>
-  <div id="gameover">
-   <h2>YOU FAINTED</h2>
-   <p>你的心理壓力已達極限。</p>
-   <p id="finalStats"></p>
-   <button onclick="restart()">重新開始</button>
-  </div>
- </div>
+<div id="gameover">
+  <h1>YOU FAINTED</h1>
+  <p>你因為過度驚嚇而暈倒了。</p>
+  <button onclick="location.reload()">重新開始</button>
+</div>
 
- <h3>工具架｜HOUSEHOLD INVENTORY</h3>
- <div class="tools" id="tools"></div>
+<div id="start">
+  <h1>ROACH HUNT</h1>
+  <p>第一人稱 3D 蟑螂生存遊戲</p>
+  <p>使用 WASD 移動，滑鼠控制視線，左鍵使用工具。</p>
+  <p>按 E 收藏倒下的蟑螂，按 Tab 開啟工具箱。</p>
+  <button id="begin">進入遊戲</button>
+</div>
 
- <h3>昆蟲標本室｜SPECIMEN COLLECTION</h3>
- <p style="font-size:12px;color:#bca88e">
-  點擊已倒下的蟑螂進行收藏。原始屍體將繼續保留於場景。
- </p>
- <div id="specimens"></div>
-</main>
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PointerLockControls } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/PointerLockControls.js';
 
-<script>
-const canvas=document.getElementById("scene");
-const ctx=canvas.getContext("2d");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x25211d);
+scene.fog=new THREE.Fog(0x25211d,12,38);
 
-const W=1100,H=680;
-const tools=[
-["🩴","拖鞋",32],["🫧","肥皂水",18],
-["🧴","殺蟲劑",25],["⚡","電蚊拍",35],
-["🍳","平底鍋",42],["📰","報紙",20],
-["📚","厚字典",46],["🧹","掃把",17],
-["🧽","海綿",12],["🪣","水桶",25],
-["🧻","衛生紙",8],["🥢","筷子",10],
-["🧤","手套",15],["👟","運動鞋",30],
-["🪠","吸盤",22],["🪥","牙刷",9],
-["🧺","洗衣籃",28],["🪟","塑膠板",19],
-["🫙","玻璃罐",0],["🪵","木板",38],
-["📏","尺",11],["🧴","清潔噴霧",16],
-["🪭","扇子",7],["🛏️","枕頭",14]
-];
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.7,5);
 
-const species=[
- {name:"美洲蟑螂",latin:"Periplaneta americana",
- size:42,hp:180,speed:1.5,color:"#754126"},
- {name:"德國蟑螂",latin:"Blattella germanica",
- size:24,hp:115,speed:2.5,color:"#a46b39"},
- {name:"澳洲蟑螂",latin:"Periplaneta australasiae",
- size:36,hp:155,speed:2,color:"#80502d"},
- {name:"褐斑蟑螂",latin:"Supella longipalpa",
- size:22,hp:100,speed:2.7,color:"#98643c"}
-];
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
 
-let selected=0;
-let roaches=[];
-let specimens=[];
-let player={health:100,fear:0};
-let dead=false;
-let totalDefeated=0;
-let nextId=1;
-let last=0;
-let spawnTimer=0;
-let closeupTimer=0;
-let handTimer=0;
-let handRoach=null;
-let flash=0;
-let messageTimer=0;
+const controls=new PointerLockControls(camera,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb6a28b,0x34251b,1.5));
 
-function rand(a,b){return Math.random()*(b-a)+a}
+const lamp=new THREE.PointLight(0xffd2a0,65,25);
+lamp.position.set(0,3.6,0);
+lamp.castShadow=true;
+scene.add(lamp);
 
-function say(t){
- document.getElementById("alert").textContent=t;
- messageTimer=2500;
+// 木質地板
+const wood=new THREE.MeshStandardMaterial({color:0x795234,roughness:.82});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),wood);
+floor.rotation.x=-Math.PI/2;
+floor.receiveShadow=true;
+scene.add(floor);
+
+// 木板縫線
+for(let z=-14;z<=14;z+=1.5){
+ const line=new THREE.Mesh(
+  new THREE.BoxGeometry(30,.012,.018),
+  new THREE.MeshStandardMaterial({color:0x39271b})
+ );
+ line.position.set(0,.012,z);
+ scene.add(line);
 }
 
-function makeTools(){
- const box=document.getElementById("tools");
- tools.forEach((t,i)=>{
-  const b=document.createElement("button");
-  b.className="tool";
-  b.innerHTML=`<span class="emoji">${t[0]}</span>
-  <b>${t[1]}</b><br><small>遊戲傷害 ${t[2]}</small>`;
-  b.onclick=()=>{
-   selected=i;
-   document.querySelectorAll(".tool").forEach(x=>x.classList.remove("selected"));
-   b.classList.add("selected");
-   say("目前持有："+t[1]);
-  };
-  box.appendChild(b);
-  if(i===0)b.classList.add("selected");
+// 牆壁
+function wall(x,y,z,w,h,d,color=0x49382a){
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color,roughness:.9})
+ );
+ m.position.set(x,y,z);
+ m.receiveShadow=true;
+ m.castShadow=true;
+ scene.add(m);
+ return m;
+}
+wall(0,2,-15,30,4,.35);
+wall(-15,2,0,.35,4,30);
+wall(15,2,0,.35,4,30);
+wall(0,2,15,30,4,.35);
+
+// 家具
+function furniture(x,z,w,h,d,color){
+ const m=wall(x,h/2,z,w,h,d,color);
+ return m;
+}
+furniture(-5,1,3,2,2,0x49301f);
+furniture(5,-4,3,1.1,2,0x60452e);
+furniture(6,5,2,1.5,2,0x4c3325);
+
+// 光源
+for(let x of [-7,7]){
+ const light=new THREE.PointLight(0xffc98b,30,12);
+ light.position.set(x,3.5,-4);
+ scene.add(light);
+}
+
+// 工具
+const toolData=[
+ ['拖鞋',1.5],['平底鍋',2.5],['書本',1.2],
+ ['掃把',1.0],['拖把',1.1],['紙箱',.8],
+ ['水瓶',1.0],['噴霧瓶',1.4],['電蚊拍',1.6],
+ ['毛巾',.7],['塑膠尺',.6],['鞋盒',1.0],
+ ['垃圾桶',1.8],['雨傘',1.0],['報紙',.9],
+ ['玩具槌',1.4],['海綿',.5],['刷子',.8],
+ ['抱枕',.7],['鍋蓋',1.8],['手電筒',.7],
+ ['長柄夾',1.0],['紙板',.8],['橡膠拖鞋',1.5]
+];
+let selected=0;
+const toolsDiv=document.getElementById('tools');
+toolData.forEach((t,i)=>{
+ const b=document.createElement('button');
+ b.className='tool';
+ b.textContent=t[0];
+ b.onclick=()=>{selected=i;updateTool();closeMenu()};
+ toolsDiv.appendChild(b);
+});
+function updateTool(){
+ document.getElementById('toolname').textContent=toolData[selected][0];
+ handTool.clear();
+ const material=new THREE.MeshStandardMaterial({color:0x8c6846,roughness:.65});
+ const shape=new THREE.Mesh(
+  new THREE.BoxGeometry(.13,.13,.65),material
+ );
+ shape.rotation.x=-.3;
+ handTool.add(shape);
+}
+const handTool=new THREE.Group();
+camera.add(handTool);
+handTool.position.set(.45,-.38,-.75);
+updateTool();
+
+// 手部模型
+const skin=new THREE.MeshStandardMaterial({color:0xc18e6c,roughness:.8});
+const hand=new THREE.Mesh(new THREE.BoxGeometry(.2,.18,.35),skin);
+hand.position.set(.3,-.52,-.6);
+camera.add(hand);
+
+// 蟑螂模型
+const roaches=[];
+const deadBodies=[];
+const species=[
+ {name:'美洲蟑螂',color:0x713b20,size:1.2,hp:3,speed:1.5},
+ {name:'德國蟑螂',color:0x9a6a35,size:.65,hp:2,speed:2.5},
+ {name:'澳洲蟑螂',color:0x56301c,size:1,hp:3,speed:2},
+ {name:'棕帶蟑螂',color:0x8d6135,size:.7,hp:2,speed:2.2}
+];
+
+function createRoach(){
+ const type=species[Math.floor(Math.random()*species.length)];
+ const g=new THREE.Group();
+ const shell=new THREE.MeshStandardMaterial({
+  color:type.color,roughness:.35,metalness:.08
  });
+ const dark=new THREE.MeshStandardMaterial({color:0x24150f,roughness:.5});
+
+ function ellipsoid(x,y,z,sx,sy,sz,mat){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);
+  m.position.set(x,y,z);
+  m.scale.set(sx,sy,sz);
+  m.castShadow=true;
+  g.add(m);
+  return m;
+ }
+ ellipsoid(0,.12,0,.24,.13,.42,shell);
+ ellipsoid(0,.12,-.34,.15,.12,.15,dark);
+ ellipsoid(0,.12,.25,.25,.09,.24,shell);
+
+ // 六條腿
+ for(let side of [-1,1]){
+  for(let i=0;i<3;i++){
+   const leg=new THREE.Mesh(
+    new THREE.CylinderGeometry(.018,.012,.42,6),dark
+   );
+   leg.position.set(side*.24,.04,-.22+i*.22);
+   leg.rotation.z=side*.85;
+   leg.rotation.x=.2;
+   g.add(leg);
+  }
+  // 觸角
+  const antenna=new THREE.Mesh(
+   new THREE.CylinderGeometry(.008,.004,.48,5),dark
+  );
+  antenna.position.set(side*.09,.18,-.57);
+  antenna.rotation.z=side*.35;
+  antenna.rotation.x=-.5;
+  g.add(antenna);
+ }
+ g.scale.setScalar(type.size);
+ const angle=Math.random()*Math.PI*2;
+ const radius=4+Math.random()*7;
+ g.position.set(Math.cos(angle)*radius,.02,Math.sin(angle)*radius);
+ scene.add(g);
+ const r={group:g,type,hp:type.hp,maxHp:type.hp,speed:type.speed,
+  alive:true,flying:false,attackTimer:0,turn:Math.random()*6};
+ roaches.push(r);
+ return r;
 }
 
 function spawn(){
- if(dead)return;
- const s=species[Math.floor(Math.random()*species.length)];
- const r={
-  id:nextId++,s,
-  x:rand(-4,4),z:rand(2,13),
-  vx:rand(-1,1),vz:rand(-1,1),
-  hp:s.hp,max:s.hp,size:s.size,
-  alive:true,fly:false,flyTimer:0,
-  collected:false,attackTimer:0,
-  speed:s.speed,
-  sudden:0,phase:rand(0,10)
- };
- roaches.push(r);
- say("⚠ 房間內出現新的活動目標！");
+ if(roaches.filter(r=>r.alive).length<9)createRoach();
 }
+for(let i=0;i<5;i++)spawn();
 
-function project(r){
- const scale=0.28+(13-r.z)*0.065;
- return {
-  x:550+r.x*80*scale,
-  y:225+(13-r.z)*32,
-  scale
- };
-}
-
-// 木質地板與透視場景
-function floor(){
- const g=ctx.createLinearGradient(0,190,0,680);
- g.addColorStop(0,"#493426");
- g.addColorStop(.5,"#725039");
- g.addColorStop(1,"#3a261a");
- ctx.fillStyle=g;
- ctx.fillRect(0,180,W,500);
-
- // 牆面
- const wall=ctx.createLinearGradient(0,0,0,200);
- wall.addColorStop(0,"#66513d");
- wall.addColorStop(1,"#35291e");
- ctx.fillStyle=wall;
- ctx.fillRect(0,0,W,205);
-
- // 踢腳板
- ctx.fillStyle="#241b14";
- ctx.fillRect(0,185,W,22);
- ctx.fillStyle="#98734e";
- ctx.fillRect(0,185,W,4);
-
- // 透視木板
- for(let i=0;i<12;i++){
-  let y=205+i*i*3.1;
-  ctx.strokeStyle="#302116";
-  ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
-  const offset=(i%2)*110;
-  for(let x=-110+offset;x<W;x+=220){
-   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+40+i*5);ctx.stroke();
-  }
+// 玻璃標本罐
+const specimens=[];
+function collect(){
+ let nearest=null,dist=1.7;
+ for(const r of deadBodies){
+  const d=camera.position.distanceTo(r.group.position);
+  if(d<dist){nearest=r;dist=d}
  }
-
- // 木紋
- for(let i=0;i<55;i++){
-  let x=(i*193)%W;
-  let y=220+(i*67)%450;
-  ctx.strokeStyle="rgba(40,22,12,.22)";
-  ctx.lineWidth=1;
-  ctx.beginPath();
-  ctx.moveTo(x,y);
-  ctx.quadraticCurveTo(x+35,y-3,x+65,y+2);
-  ctx.stroke();
- }
-
- // 左右家具陰影
- const shade=ctx.createLinearGradient(0,0,180,0);
- shade.addColorStop(0,"#100d0a");
- shade.addColorStop(1,"transparent");
- ctx.fillStyle=shade;
- ctx.fillRect(0,200,180,480);
-
- ctx.fillStyle="#20170f";
- ctx.fillRect(920,130,180,75);
- ctx.fillStyle="#493322";
- ctx.fillRect(930,115,170,90);
- ctx.fillStyle="#806044";
- ctx.fillRect(930,115,170,5);
-
- // 燈光
- const light=ctx.createRadialGradient(550,340,20,550,340,530);
- light.addColorStop(0,"rgba(255,220,166,.12)");
- light.addColorStop(1,"rgba(0,0,0,.35)");
- ctx.fillStyle=light;
- ctx.fillRect(0,0,W,H);
-}
-
-// 較細緻的蟑螂繪製
-function drawRoach(r){
- const p=project(r);
- const sc=p.scale*(r.size/36);
- const x=p.x,y=p.y;
- ctx.save();
- ctx.translate(x,y);
-
- if(r.fly){
-  ctx.globalAlpha=.8;
-  ctx.fillStyle="#a78a68";
-  ctx.beginPath();
-  ctx.ellipse(0,-12*sc,22*sc,7*sc,-.4,0,Math.PI*2);
-  ctx.ellipse(0,12*sc,22*sc,7*sc,.4,0,Math.PI*2);
-  ctx.fill();
- }
-
- if(!r.alive){
-  ctx.rotate(Math.PI);
-  ctx.fillStyle="#9a8266";
-  ctx.beginPath();
-  ctx.ellipse(0,0,25*sc,13*sc,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.fillStyle="#c1a68a";
-  ctx.beginPath();
-  ctx.ellipse(0,0,16*sc,8*sc,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.strokeStyle="#b29a7e";
-  ctx.lineWidth=2*sc;
-  for(let i=-1;i<=1;i++){
-   ctx.beginPath();
-   ctx.moveTo(i*7*sc,-6*sc);
-   ctx.lineTo(i*13*sc,-20*sc);
-   ctx.moveTo(i*7*sc,6*sc);
-   ctx.lineTo(i*13*sc,20*sc);
-   ctx.stroke();
-  }
-  ctx.restore();
-  return;
- }
-
- ctx.rotate(Math.atan2(r.vx,r.vz));
-
- // 腿部
- ctx.strokeStyle="#39251a";
- ctx.lineWidth=2.3*sc;
- for(let side of [-1,1]){
-  for(let i=0;i<3;i++){
-   let yy=(i-1)*8*sc;
-   ctx.beginPath();
-   ctx.moveTo(-5*sc,yy);
-   ctx.lineTo(-15*sc,yy+side*11*sc);
-   ctx.lineTo(-23*sc,yy+side*18*sc);
-   ctx.stroke();
-  }
- }
-
- // 觸角
- ctx.strokeStyle="#2b1c13";
- ctx.lineWidth=1.2*sc;
- ctx.beginPath();
- ctx.moveTo(21*sc,-3*sc);
- ctx.quadraticCurveTo(34*sc,-22*sc,46*sc,-26*sc);
- ctx.moveTo(21*sc,3*sc);
- ctx.quadraticCurveTo(34*sc,22*sc,46*sc,26*sc);
- ctx.stroke();
-
- // 身體陰影
- ctx.fillStyle="#241710";
- ctx.beginPath();
- ctx.ellipse(0,2*sc,28*sc,15*sc,0,0,Math.PI*2);
- ctx.fill();
-
- // 腹部
- const body=ctx.createLinearGradient(0,-12*sc,0,15*sc);
- body.addColorStop(0,"#c18a50");
- body.addColorStop(.4,r.s.color);
- body.addColorStop(1,"#392116");
- ctx.fillStyle=body;
- ctx.beginPath();
- ctx.ellipse(-2*sc,0,25*sc,13*sc,0,0,Math.PI*2);
- ctx.fill();
-
- // 背部翅鞘
- ctx.fillStyle=r.s.color;
- ctx.beginPath();
- ctx.ellipse(0,0,23*sc,10*sc,0,0,Math.PI*2);
- ctx.fill();
- ctx.strokeStyle="rgba(220,170,105,.4)";
- ctx.lineWidth=1*sc;
- ctx.beginPath();
- ctx.moveTo(-18*sc,0);
- ctx.quadraticCurveTo(0,-7*sc,20*sc,0);
- ctx.stroke();
-
- // 腹部節紋
- ctx.strokeStyle="rgba(37,20,12,.55)";
- for(let i=0;i<4;i++){
-  ctx.beginPath();
-  ctx.moveTo((-12+i*7)*sc,-8*sc);
-  ctx.lineTo((-12+i*7)*sc,8*sc);
-  ctx.stroke();
- }
-
- // 頭部
- ctx.fillStyle="#2c1b12";
- ctx.beginPath();
- ctx.ellipse(24*sc,0,7*sc,6*sc,0,0,Math.PI*2);
- ctx.fill();
-
- // 眼睛
- ctx.fillStyle="#100b08";
- ctx.beginPath();
- ctx.arc(27*sc,-3*sc,2*sc,0,Math.PI*2);
- ctx.arc(27*sc,3*sc,2*sc,0,Math.PI*2);
- ctx.fill();
-
- ctx.restore();
-
- // 地面陰影
- ctx.fillStyle="rgba(0,0,0,.35)";
- ctx.beginPath();
- ctx.ellipse(x,y+12*sc,30*sc,8*sc,0,0,Math.PI*2);
- ctx.fill();
-
- // 血條
- if(r.alive){
-  const w=45*p.scale/.8;
-  ctx.fillStyle="#18120e";
-  ctx.fillRect(x-w/2,y-30*sc,w,5);
-  ctx.fillStyle="#a94e3b";
-  ctx.fillRect(x-w/2,y-30*sc,w*r.hp/r.max,5);
- }
-}
-
-// 第一人稱手部與工具
-function drawHand(){
- ctx.save();
- const bob=Math.sin(Date.now()*.004)*3;
-
- // 手臂
- ctx.translate(780,610+bob);
- ctx.fillStyle="#725039";
- ctx.beginPath();
- ctx.moveTo(-20,80);ctx.lineTo(20,80);
- ctx.lineTo(65,-65);ctx.lineTo(15,-95);
- ctx.closePath();ctx.fill();
-
- // 手掌
- ctx.fillStyle="#b78360";
- ctx.beginPath();
- ctx.ellipse(5,-65,39,48,-.3,0,Math.PI*2);
- ctx.fill();
-
- // 手指
- for(let i=0;i<4;i++){
-  ctx.beginPath();
-  ctx.roundRect(-23+i*16,-119,12,65,7);
-  ctx.fill();
- }
-
- // 工具
- const t=tools[selected];
- ctx.font="100px serif";
- ctx.textAlign="center";
- ctx.fillText(t[0],-65,-150);
- ctx.restore();
-
- ctx.fillStyle="#e2d2b7";
- ctx.font="15px Arial";
- ctx.fillText("持有："+tools[selected][1],20,650);
-}
-
-function drawHandRoach(){
- if(!handRoach)return;
- ctx.save();
- ctx.translate(780,555);
- ctx.rotate(-.2);
- ctx.scale(1.6,1.6);
- ctx.fillStyle="#9b6339";
- ctx.beginPath();
- ctx.ellipse(0,0,30,13,0,0,Math.PI*2);
- ctx.fill();
- ctx.fillStyle="#302015";
- ctx.beginPath();
- ctx.arc(25,0,8,0,Math.PI*2);
- ctx.fill();
- ctx.strokeStyle="#302015";
- ctx.lineWidth=2;
- for(let i=-1;i<=1;i++){
-  ctx.beginPath();
-  ctx.moveTo(i*8,-7);ctx.lineTo(i*13,-24);
-  ctx.moveTo(i*8,7);ctx.lineTo(i*13,24);
-  ctx.stroke();
- }
- ctx.restore();
-}
-
-// 更新系統
-function update(dt){
- if(dead)return;
-
- // 自動生成多隻蟑螂
- spawnTimer-=dt;
- if(spawnTimer<=0){
-  if(roaches.filter(r=>r.alive).length<9)spawn();
-  spawnTimer=rand(2200,6500);
- }
-
- let nearest=Infinity;
- let nearestRoach=null;
-
- roaches.forEach(r=>{
-  if(!r.alive)return;
-
-  r.phase+=dt*.001;
-  r.sudden-=dt;
-  r.flyTimer-=dt;
-
-  // 突然加速
-  if(Math.random()<.0025){
-   r.sudden=rand(400,1000);
-   r.vx+=rand(-3,3);
-   r.vz+=rand(-3,3);
-  }
-
-  // 偶爾飛行
-  if(r.flyTimer<=0&&Math.random()<.002){
-   r.fly=true;
-   r.flyTimer=rand(600,1300);
-  }
-  if(r.flyTimer<0)r.fly=false;
-
-  let speed=r.speed*(r.sudden>0?2.8:1);
-  if(r.fly)speed*=1.8;
-
-  let len=Math.hypot(r.vx,r.vz)||1;
-  r.vx=r.vx/len*speed;
-  r.vz=r.vz/len*speed;
-
-  r.x+=r.vx*dt*.001;
-  r.z+=r.vz*dt*.001;
-
-  if(r.x<-5||r.x>5)r.vx*=-1;
-  if(r.z<1.5||r.z>13)r.vz*=-1;
-
-  r.x=Math.max(-5,Math.min(5,r.x));
-  r.z=Math.max(1.5,Math.min(13,r.z));
-
-  const d=Math.hypot(r.x,r.z);
-  if(d<nearest){nearest=d;nearestRoach=r}
+ if(!nearest)return;
+ const jar=new THREE.Group();
+ const glass=new THREE.MeshPhysicalMaterial({
+  color:0xaaccbb,transparent:true,opacity:.18,
+  roughness:.05,metalness:0
  });
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.65,24,1,true),glass);
+ jar.add(body);
+ const lid=new THREE.Mesh(
+  new THREE.CylinderGeometry(.26,.26,.06,24),
+  new THREE.MeshStandardMaterial({color:0x9b9b9b,metalness:.7,roughness:.3})
+ );
+ lid.position.y=.35;
+ jar.add(lid);
+ const bug=nearest.group.clone();
+ bug.position.set(0,-.05,0);
+ bug.scale.multiplyScalar(.55);
+ jar.add(bug);
+ specimens.push({name:nearest.type.name,jar});
+ scene.add(jar);
+ nearest.group.visible=false;
+ deadBodies.splice(deadBodies.indexOf(nearest),1);
+ document.getElementById('count').textContent=specimens.length;
+ document.getElementById('hint').textContent=
+  '已收藏：'+nearest.type.name;
+}
 
- // 距離與行為影響驚嚇值
- if(nearestRoach){
-  const proximity=Math.max(0,1-nearest/8);
-  player.fear+=proximity*.018*dt;
-  if(nearestRoach.sudden>0)player.fear+=.012*dt;
-  if(nearestRoach.fly&&nearest<5)player.fear+=.025*dt;
- }else{
-  player.fear-=.008*dt;
+// 攻擊
+let attackCooldown=0;
+function attack(){
+ if(attackCooldown>0)return;
+ attackCooldown=.45;
+ handTool.rotation.x=-.6;
+ setTimeout(()=>handTool.rotation.x=0,150);
+ let target=null,best=2.8;
+ for(const r of roaches){
+  if(!r.alive)continue;
+  const d=camera.position.distanceTo(r.group.position);
+  const dir=r.group.position.clone().sub(camera.position).normalize();
+  const facing=new THREE.Vector3();
+  camera.getWorldDirection(facing);
+  if(d<best&&facing.dot(dir)>.87){target=r;best=d}
  }
-
- // 驚嚇值自然回復
- player.fear=Math.max(0,Math.min(100,player.fear));
-
- // 手部遭遇
- if(nearestRoach&&nearest<1.5&&!handRoach){
-  if(Math.random()<.008){
-   handRoach=nearestRoach;
-   handTimer=1600;
-   player.fear+=15;
-   player.health-=5;
-   say("牠爬到你的手上了！");
+ if(target){
+  target.hp-=toolData[selected][1];
+  if(target.hp<=0){
+   target.alive=false;
+   target.group.rotation.z=Math.PI;
+   target.group.position.y=.05;
+   deadBodies.push(target);
   }
  }
- if(handRoach){
-  handTimer-=dt;
-  if(handTimer<=0)handRoach=null;
- }
-
- // 飛向鏡頭的突發事件
- if(!closeupTimer&&nearestRoach&&nearest<5&&
-    nearestRoach.fly&&Math.random()<.008){
-  closeupTimer=850;
-  player.fear+=23;
-  player.health-=5;
-  document.getElementById("closeup").classList.add("active");
- }
- if(closeupTimer>0){
-  closeupTimer-=dt;
-  if(closeupTimer<=0)
-   document.getElementById("closeup").classList.remove("active");
- }
-
- // 生命值
- player.health=Math.max(0,player.health);
-
- if(player.fear>=100||player.health<=0){
-  endGame();
- }
-
- updateHUD();
 }
 
-function updateHUD(){
- document.getElementById("health").style.width=player.health+"%";
- document.getElementById("fear").style.width=player.fear+"%";
- document.getElementById("healthText").textContent=Math.ceil(player.health)+"%";
- document.getElementById("fearText").textContent=Math.ceil(player.fear)+"%";
- document.getElementById("count").textContent=roaches.filter(r=>r.alive).length;
- document.getElementById("collectionCount").textContent=specimens.length;
+// 遊戲狀態
+let health=100,fear=0,ended=false;
+const keys={};
+let spawnTimer=0;
+let fearFlash=0;
+
+function closeMenu(){
+ document.getElementById('menu').style.display='none';
+ if(!ended)controls.lock();
+}
+function openMenu(){
+ controls.unlock();
+ document.getElementById('menu').style.display='flex';
 }
 
-function draw(){
- ctx.clearRect(0,0,W,H);
- floor();
-
- // 遠處蟑螂先畫，近處後畫
- [...roaches].sort((a,b)=>b.z-a.z).forEach(drawRoach);
-
- drawHand();
- drawHandRoach();
-
- if(flash>0){
-  ctx.fillStyle="rgba(255,240,210,"+(flash/1000)+")";
-  ctx.fillRect(0,0,W,H);
- }
-}
-
-function loop(t){
- let dt=Math.min(t-last,40)||16;
- last=t;
- update(dt);
- draw();
- requestAnimationFrame(loop);
-}
-
-// 點擊畫面攻擊
-canvas.addEventListener("click",e=>{
- if(dead)return;
- const rect=canvas.getBoundingClientRect();
- const x=(e.clientX-rect.left)*W/rect.width;
- const y=(e.clientY-rect.top)*H/rect.height;
-
- // 優先收藏屍體
- let corpse=roaches.find(r=>{
-  if(r.alive||r.collected)return false;
-  const p=project(r);
-  return Math.hypot(p.x-x,p.y-y)<55*p.scale/.8;
- });
- if(corpse){
-  collect(corpse);
-  return;
- }
-
- let target=null,best=Infinity;
- roaches.forEach(r=>{
-  if(!r.alive)return;
-  const p=project(r);
-  const d=Math.hypot(p.x-x,p.y-y);
-  if(d<Math.max(40,55*p.scale/.8)&&d<best){
-   target=r;best=d;
-  }
- });
-
- if(!target){
-  say("沒有擊中目標！");
-  return;
- }
-
- if(selected===18){
-  target.vx=0;target.vz=0;
-  say("已標記捕捉目標！");
-  return;
- }
-
- target.hp-=tools[selected][2];
- flash=130;
- if(target.hp<=0){
-  target.hp=0;
-  target.alive=false;
-  totalDefeated++;
-  say("目標已被擊敗。屍體保留於原地。");
- }else{
-  say("命中！剩餘生命值："+target.hp);
+document.getElementById('begin').onclick=()=>controls.lock();
+controls.addEventListener('lock',()=>{
+ document.getElementById('start').style.display='none';
+});
+controls.addEventListener('unlock',()=>{
+ if(document.getElementById('menu').style.display!=='flex'&&!ended){
+  document.getElementById('start').style.display='flex';
  }
 });
 
-// 標本系統
-function collect(r){
- r.collected=true;
- const s={
-  id:r.id,s:r.s,size:r.size,
-  date:new Date().toLocaleDateString("zh-TW")
- };
- specimens.push(s);
-
- const box=document.getElementById("specimens");
- const card=document.createElement("div");
- card.className="specimen";
- card.innerHTML=`
-  <canvas width="220" height="100"></canvas>
-  <b>SPECIMEN #${s.id}</b>
-  <p>${s.s.name}</p>
-  <p><i>${s.s.latin}</i></p>
-  <p>體型：${s.size} mm（遊戲模型設定）</p>
-  <p>初始生命值：${s.s.hp}</p>
-  <p>收藏日期：${s.date}</p>
- `;
- box.prepend(card);
-
- const c=card.querySelector("canvas");
- const g=c.getContext("2d");
- g.fillStyle="#30251c";
- g.fillRect(0,0,220,100);
-
- // 標本外觀
- g.save();
- g.translate(110,50);
- g.rotate(Math.PI);
- g.fillStyle=s.s.color;
- g.beginPath();
- g.ellipse(0,0,37,17,0,0,Math.PI*2);
- g.fill();
- g.strokeStyle="#21160f";
- g.lineWidth=2;
- for(let i=-1;i<=1;i++){
-  g.beginPath();
-  g.moveTo(i*10,-8);g.lineTo(i*16,-30);
-  g.moveTo(i*10,8);g.lineTo(i*16,30);
-  g.stroke();
+document.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(e.code==='Tab'){
+  e.preventDefault();
+  if(document.getElementById('menu').style.display==='flex')closeMenu();
+  else openMenu();
  }
- g.fillStyle="#24150d";
- g.beginPath();g.arc(34,0,8,0,Math.PI*2);g.fill();
- g.restore();
+ if(e.code==='KeyE')collect();
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousedown',e=>{
+ if(e.button===0&&controls.isLocked&&!ended)attack();
+});
 
- say("標本 #"+s.id+" 已收入收藏室！");
- updateHUD();
+// 時間
+const clock=new THREE.Clock();
+function update(dt){
+ if(ended)return;
+ attackCooldown=Math.max(0,attackCooldown-dt);
+
+ const direction=new THREE.Vector3();
+ if(keys.KeyW)direction.z-=1;
+ if(keys.KeyS)direction.z+=1;
+ if(keys.KeyA)direction.x-=1;
+ if(keys.KeyD)direction.x+=1;
+ direction.normalize();
+ const speed=keys.ShiftLeft?6:3.5;
+ if(controls.isLocked){
+  controls.moveForward(-direction.z*speed*dt);
+  controls.moveRight(direction.x*speed*dt);
+ }
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-13,13);
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z,-13,13);
+
+ spawnTimer+=dt;
+ if(spawnTimer>4){spawn();spawnTimer=0}
+
+ for(const r of roaches){
+  if(!r.alive)continue;
+  r.turn+=dt;
+  const distance=r.group.position.distanceTo(camera.position);
+  const toward=camera.position.clone().sub(r.group.position);
+  toward.y=0;
+  toward.normalize();
+
+  // 蟑螂突然變速
+  const burst=Math.sin(r.turn*2.8)>0.88?2.8:1;
+  const movement=toward.multiplyScalar(r.speed*burst*dt);
+  r.group.position.add(movement);
+  r.group.position.x+=Math.sin(r.turn*2)*dt*.4;
+  r.group.position.z+=Math.cos(r.turn*1.7)*dt*.4;
+  r.group.rotation.y=Math.atan2(movement.x,movement.z);
+
+  // 靠近玩家時增加驚嚇值
+  if(distance<2.2){
+   fear=Math.min(100,fear+dt*13);
+   if(distance<1.2)health=Math.max(0,health-dt*5);
+  }
+
+  // 偶爾飛起來接近鏡頭
+  if(distance<4&&Math.random()<dt*.08){
+   r.flying=true;
+   r.group.position.y=1.2;
+  }
+  if(r.flying){
+   r.group.position.y=Math.max(.02,r.group.position.y-dt*1.8);
+   if(r.group.position.y<=.03)r.flying=false;
+  }
+ }
+ fear=Math.max(0,fear-dt*1.3);
+ document.getElementById('health').style.width=health+'%';
+ document.getElementById('fear').style.width=fear+'%';
+
+ if(fear>=100||health<=0){
+  ended=true;
+  controls.unlock();
+  document.getElementById('gameover').style.display='flex';
+ }
 }
 
-function endGame(){
- dead=true;
- document.getElementById("gameover").classList.add("active");
- document.getElementById("finalStats").textContent=
- "擊敗蟑螂："+totalDefeated+"　收藏標本："+specimens.length;
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(controls.isLocked)update(dt);
+ renderer.render(scene,camera);
 }
+animate();
 
-function restart(){
- roaches=[];
- player={health:100,fear:0};
- dead=false;
- handRoach=null;
- closeupTimer=0;
- spawnTimer=1000;
- totalDefeated=0;
- nextId=1;
- document.getElementById("gameover").classList.remove("active");
- document.getElementById("closeup").classList.remove("active");
- document.getElementById("specimens").innerHTML="";
- specimens=[];
- spawn();
- updateHUD();
-}
-
-makeTools();
-spawn();
-spawnTimer=3000;
-updateHUD();
-requestAnimationFrame(loop);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
-
