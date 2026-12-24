@@ -3,321 +3,469 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>下課鐘之前 - 校園潛行遊戲</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下課鐘之前 2.0</title>
 <style>
-body{margin:0;overflow:hidden;font-family:Arial;background:#111;color:white}
-#hud{position:absolute;top:15px;left:15px;z-index:2;pointer-events:none}
-.panel{background:#111c;padding:14px;border-radius:12px;margin-bottom:10px}
-#right{position:absolute;right:15px;top:15px}
-#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:25px}
-#hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#111c;padding:12px;border-radius:10px;white-space:nowrap}
-#start{position:absolute;inset:0;background:#101820;display:grid;place-items:center;z-index:5}
-#intro{max-width:500px;padding:30px;background:#263746;border-radius:18px}
-button{padding:12px 25px;background:#e8b84e;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
-#notice{color:#ffcf69}
-#bar{height:8px;background:#555;width:180px;margin-top:8px}
-#fill{height:8px;background:#e9ad36;width:0}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial}
+canvas{display:block}
+#start,#ending{
+position:fixed;inset:0;z-index:10;
+display:grid;place-items:center;
+background:#101820eF
+}
+.modal{background:#253746;padding:30px;border-radius:18px;
+width:min(90%,520px);line-height:1.7}
+button{background:#efbd53;border:0;padding:13px 25px;
+border-radius:9px;font-weight:bold;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#101820d9;padding:13px;border-radius:12px}
+#mission{position:absolute;top:15px;left:15px;width:260px}
+#stats{position:absolute;top:15px;right:15px}
+#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#hint{position:absolute;bottom:15px;left:50%;
+transform:translateX(-50%);white-space:nowrap}
+#message{position:absolute;top:35%;left:50%;
+transform:translateX(-50%);color:#ffdc86;font-weight:bold}
+#bar{height:8px;background:#555;width:170px;margin-top:6px}
+#fill{height:8px;background:#e9a83a;width:0}
+#action{position:absolute;bottom:100px;right:25px;
+font-size:45px;opacity:.8}
 </style>
 </head>
 <body>
 
 <div id="start">
-<div id="intro">
-<h1>下課鐘之前</h1>
-<p>你是一名普通學生，但今天的課堂有點不一樣。</p>
-<p>完成任務、探索校園、與同學互動，但別讓老師發現你在做不該做的事！</p>
-<p>WASD：移動<br>滑鼠：轉向<br>E：互動<br>1：玩手機<br>2：吃東西<br>3：摺紙飛機<br>4：聊天<br>5：休息</p>
-<button onclick="startGame()">開始遊戲</button>
+<div class="modal">
+<h1>下課鐘之前 2.0</h1>
+<p>歡迎來到你的校園生活。</p>
+<p>這是一個可以自由探索的第一人稱 3D 校園世界。</p>
+<p>
+WASD：移動<br>
+滑鼠：轉動視角<br>
+Shift：跑步<br>
+E：互動<br>
+1–8：執行不同動作<br>
+Esc：暫停
+</p>
+<button id="startBtn">開始遊戲</button>
+<p id="error" style="color:#ffb3a8"></p>
+</div>
+</div>
+
+<div id="ending" style="display:none">
+<div class="modal">
+<h1 id="endTitle"></h1>
+<p id="endText"></p>
+<button onclick="location.reload()">重新開始</button>
 </div>
 </div>
 
 <div id="hud">
-<div class="panel">
+<div id="mission" class="panel">
 <b>今日任務</b>
-<p id="mission">和同學聊天</p>
-<p id="progress">0 / 4</p>
+<p id="task">探索校園</p>
+<p id="count">0 / 5</p>
 </div>
-</div>
-
-<div id="right" class="panel">
-時間：<span id="time">180</span> 秒
-<p>老師警告：<span id="warning">0</span> / 4</p>
+<div id="stats" class="panel">
+時間：<b id="time">300</b> 秒
+<p>警告：<b id="warnings">0 / 4</b></p>
 老師注意度
 <div id="bar"><div id="fill"></div></div>
-<p id="notice">目前安全</p>
+<p id="status">目前安全</p>
 </div>
-
-<div id="cross">+</div>
-<div id="hint">WASD 移動 · E 互動 · 1–5 行動</div>
+<div id="cross">＋</div>
+<div id="message"></div>
+<div id="action"></div>
+<div id="hint" class="panel">
+WASD 移動 · Shift 跑步 · E 互動 · 1–8 動作
+</div>
+</div>
 
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+// ===== 基本設定 =====
+
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9fc5d8);
-scene.fog=new THREE.Fog(0x9fc5d8,30,100);
+scene.background=new THREE.Color(0x9dc5dd);
+scene.fog=new THREE.Fog(0x9dc5dd,45,140);
 
 const camera=new THREE.PerspectiveCamera(
-75,innerWidth/innerHeight,0.1,150
+75,innerWidth/innerHeight,.1,250
 );
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x64705b,2));
 
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(-20,35,20);
+const sun=new THREE.DirectionalLight(0xffedcf,2.5);
+sun.position.set(-30,50,30);
 sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
 scene.add(sun);
 
-const material=(color)=>new THREE.MeshStandardMaterial({color});
+const mat=c=>new THREE.MeshStandardMaterial({color:c});
 
-function cube(x,y,z,w,h,d,color){
-const obj=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),material(color)
+function box(x,y,z,w,h,d,color){
+const o=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),mat(color)
 );
-obj.position.set(x,y,z);
-obj.castShadow=true;
-obj.receiveShadow=true;
-scene.add(obj);
-return obj;
+o.position.set(x,y,z);
+o.castShadow=true;
+o.receiveShadow=true;
+scene.add(o);
+return o;
 }
 
-// 地面
-cube(0,-0.3,0,100,0.5,100,0x64815b);
+// ===== 地圖 =====
 
-// 道路
-cube(0,-0.02,38,100,0.1,15,0x44484b);
+// 校園
+box(0,-.3,0,125,.5,125,0x66835a);
 
-// 學校
-cube(0,3,-18,50,6,28,0xd9d2c3);
-cube(0,6.2,-18,52,0.5,30,0x536574);
+// 操場
+box(0,-.01,5,70,.1,40,0x9b997d);
 
-// 教室窗戶
-for(let x=-22;x<=22;x+=5){
-cube(x,3,-3,3,2.5,0.15,0x83b8c8);
+// 跑道
+for(let x=-35;x<=35;x+=2){
+box(x,.05,5,.08,.02,38,0xe0d7b8);
 }
 
-// 教室桌椅
-for(let z=-22;z<-5;z+=4){
-for(let x=-18;x<=18;x+=8){
-cube(x,1,z,3,0.2,1.5,0x98704d);
-cube(x-1,0.5,z,0.15,1,0.15,0x333333);
-cube(x+1,0.5,z,0.15,1,0.15,0x333333);
+// 教學大樓：保留前方出口
+box(-5,3,-35,65,6,30,0xe0d9ca);
+box(-5,6.2,-35,67,.5,32,0x566b7a);
+
+// 窗戶
+for(let x=-34;x<25;x+=8){
+box(x,3,-19,5,2.8,.2,0x80b9ca);
+}
+
+// 教室
+box(-5,.05,-35,55,.15,24,0xc5bba7);
+
+for(let z=-43;z<-27;z+=5){
+for(let x=-25;x<20;x+=8){
+box(x,1,z,3,.2,1.5,0x936e4c);
+box(x-1,.5,z,.15,1,.15,0x303030);
+box(x+1,.5,z,.15,1,.15,0x303030);
 }
 }
 
-// 講台
-cube(0,1,-27,8,1,2,0x805a3e);
+// 黑板
+box(-5,2,-47,12,2,.2,0x315843);
 
-// 商店
-function shop(x,color){
-cube(x,2.5,29,9,5,8,color);
-cube(x,5,25,9.5,0.5,1,0x334455);
-cube(x,2,24.9,5,2.5,0.15,0x91c8d2);
-cube(x,1.5,33,2,3,0.2,0x79563b);
+// 校園大門：兩側門柱，中間留通道
+box(-25,3,25,1,6,1,0x555e64);
+box(25,3,25,1,6,1,0x555e64);
+box(-12,5,25,25,.5,.7,0x526778);
+box(12,5,25,25,.5,.7,0x526778);
+
+// 校外街道
+box(0,-.01,40,130,.2,18,0x42474b);
+box(0,-.01,54,130,.2,12,0xa9a79d);
+
+// 人行道
+box(0,.02,30,130,.15,5,0xb6b3a7);
+box(0,.02,62,130,.15,5,0xb6b3a7);
+
+// 店鋪
+const shops=[];
+
+function shop(x,name,color){
+box(x,3,76,12,6,13,color);
+box(x,6.3,69.3,12.5,.5,1,0x354b59);
+box(x,2.8,69.3,6,3,.15,0x91c3d0);
+box(x,1.5,82.6,2,3,.2,0x79543b);
+shops.push({x,z:76,name});
 }
-shop(-20,0xd8bd8e);
-shop(-7,0x829d8d);
-shop(7,0xb58c8c);
-shop(21,0x879bb5);
 
-// 樹
-for(let i=0;i<20;i++){
-let x=Math.random()*90-45;
-let z=Math.random()*90-45;
-if(z>-28&&z<20)continue;
-cube(x,1.5,z,0.5,3,0.5,0x76533b);
-const tree=new THREE.Mesh(
-new THREE.SphereGeometry(1.8,10,8),
-material(0x467347)
+shop(-42,'便利商店',0xd5bc91);
+shop(-14,'文具店',0x829e91);
+shop(14,'飲料店',0xb78b91);
+shop(42,'書店',0x8a9db7);
+
+// 校外房屋
+for(let i=0;i<12;i++){
+const x=-65+i*12;
+if(Math.abs(x)<48)continue;
+box(x,5,95,10,10,12,0xc6b9a4);
+}
+
+// 樹木
+for(let i=0;i<50;i++){
+const x=Math.random()*115-57;
+const z=Math.random()*115-55;
+if(z>-48&&z<25)continue;
+box(x,1.5,z,.5,3,.5,0x755339);
+const crown=new THREE.Mesh(
+new THREE.SphereGeometry(2,10,8),mat(0x47764a)
 );
-tree.position.set(x,4,z);
-scene.add(tree);
+crown.position.set(x,4,z);
+scene.add(crown);
 }
 
-// 人物
+// ===== 人物 =====
+
 function person(x,z,color,role){
-const group=new THREE.Group();
+const g=new THREE.Group();
 
 const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(0.38,0.8,4,8),
-material(color)
+new THREE.CapsuleGeometry(.38,.8,4,8),
+mat(color)
 );
-body.position.y=1.1;
-group.add(body);
+body.position.y=1.15;
+body.castShadow=true;
+g.add(body);
 
 const head=new THREE.Mesh(
-new THREE.SphereGeometry(0.3,12,12),
-material(0xd8a27d)
+new THREE.SphereGeometry(.3,12,12),
+mat(0xd8a17d)
 );
-head.position.y=1.9;
-group.add(head);
+head.position.y=1.95;
+g.add(head);
 
-group.position.set(x,0,z);
-group.userData.role=role;
-scene.add(group);
-return group;
+const legs=[];
+for(const s of [-1,1]){
+const leg=new THREE.Mesh(
+new THREE.CapsuleGeometry(.13,.65,3,6),
+mat(0x242a31)
+);
+leg.position.set(s*.17,.4,0);
+g.add(leg);
+legs.push(leg);
 }
 
-const teacher=person(0,-27,0x923f3f,'teacher');
+g.position.set(x,0,z);
+g.userData={role,legs,phase:Math.random()*6};
+scene.add(g);
+return g;
+}
 
-const students=[
-person(-5,-12,0x527b9a,'student'),
-person(5,-12,0x88739d,'student'),
-person(-13,-8,0x638b70,'student'),
-person(12,-9,0xb17b51,'student'),
-person(-5,15,0x527b9a,'student')
+const teacher=person(-5,-46,0x913f3f,'teacher');
+
+const people=[
+person(-15,-32,0x4f7899,'student'),
+person(5,-32,0x8c7198,'student'),
+person(15,-37,0x5b8c69,'student'),
+person(-20,-5,0xb27a4c,'student'),
+person(10,5,0x547c9a,'student'),
+person(-30,48,0x8c7198,'student'),
+person(30,49,0x638b70,'student'),
+person(-12,75,0xb17b50,'shopkeeper'),
+person(15,75,0x547b9a,'shopkeeper')
 ];
 
+// ===== 玩家 =====
+
 const player={
-x:0,z:-8,yaw:0,pitch:0
+x:-5,z:-30,yaw:0,pitch:0
 };
 
-camera.position.set(0,1.65,-8);
+camera.position.set(player.x,1.7,player.z);
 
+// 第一人稱手臂
+const hands=new THREE.Group();
+camera.add(hands);
+scene.add(camera);
+
+const hand=new THREE.Mesh(
+new THREE.BoxGeometry(.23,.3,.55),
+mat(0xd8a17d)
+);
+hand.position.set(.48,-.48,-.7);
+hands.add(hand);
+
+const keys={};
 let started=false;
-let remaining=180;
-let warnings=0;
+let ended=false;
+let time=300;
+let warning=0;
 let attention=0;
 let cooldown=0;
+let actionTime=0;
 let progress=0;
 
 const missions=[
-'和同學聊天',
-'到街上的商店逛逛',
-'在教室完成一項小動作',
-'再和一位同學互動'
+'和教室裡的同學聊天',
+'走出教學大樓',
+'離開校園大門',
+'進入任意一家商店',
+'和校外的人物互動'
 ];
 
-function message(text){
-document.getElementById('mission').textContent=text;
+function say(t){
+document.getElementById('message').textContent=t;
+actionTime=2.5;
+}
+
+function finish(win){
+ended=true;
+document.exitPointerLock?.();
+
+document.getElementById('ending').style.display='grid';
+document.getElementById('endTitle').textContent=
+win?'成功完成任務！':'老師發現你了！';
+
+document.getElementById('endText').textContent=
+win?'你成功探索校園並完成所有任務。':
+'警告次數太多，遊戲結束。';
 }
 
 function complete(){
 progress++;
-document.getElementById('progress').textContent=
-progress+' / 4';
+document.getElementById('count').textContent=
+progress+' / 5';
 
-if(progress>=4){
-endGame(true);
+if(progress>=5){
+finish(true);
 }else{
-message(missions[progress]);
+say('任務完成！');
+document.getElementById('task').textContent=
+missions[progress];
 }
 }
 
-function startGame(){
+// ===== 開始遊戲：使用事件監聽，避免舊版按鈕錯誤 =====
+
+document.getElementById('startBtn').addEventListener('click',()=>{
+renderer.domElement.requestPointerLock();
+});
+
+document.addEventListener('pointerlockchange',()=>{
+if(document.pointerLockElement===renderer.domElement){
 started=true;
 document.getElementById('start').style.display='none';
-renderer.domElement.requestPointerLock();
-}
-
-document.addEventListener('mousemove',e=>{
-if(document.pointerLockElement===renderer.domElement){
-player.yaw-=e.movementX*0.002;
-player.pitch-=e.movementY*0.002;
-player.pitch=Math.max(-1,Math.min(1,player.pitch));
+}else if(started&&!ended){
+started=false;
+document.getElementById('start').style.display='grid';
 }
 });
 
-const keys={};
+document.addEventListener('mousemove',e=>{
+if(document.pointerLockElement!==renderer.domElement)return;
+player.yaw-=e.movementX*.002;
+player.pitch-=e.movementY*.002;
+player.pitch=THREE.MathUtils.clamp(player.pitch,-1.15,1.15);
+});
 
 document.addEventListener('keydown',e=>{
 keys[e.code]=true;
-
 if(!started)return;
 
 if(e.code==='KeyE')interact();
 
 const actions={
-Digit1:'你偷偷看了一下手機',
-Digit2:'你拿出點心吃了一口',
-Digit3:'你摺了一架紙飛機',
-Digit4:'你轉頭和同學聊天',
-Digit5:'你趴在桌上休息'
+Digit1:['📱','你拿出手機看了一下'],
+Digit2:['🍪','你拿出點心吃了一口'],
+Digit3:['✈️','你摺了一架紙飛機'],
+Digit4:['💬','你轉頭和同學聊天'],
+Digit5:['📖','你拿出課外讀物'],
+Digit6:['🙋','你舉手和老師互動'],
+Digit7:['😴','你趴在桌上休息'],
+Digit8:['📝','你開始寫筆記']
 };
 
 if(actions[e.code]&&cooldown<=0){
-cooldown=1;
-message(actions[e.code]);
+const [icon,description]=actions[e.code];
+say(description);
+document.getElementById('action').textContent=icon;
+cooldown=1.5;
 
-if(player.z<-4&&player.z>-25){
-attention=Math.min(1,attention+0.2);
+if(player.z<-20&&player.z>-50){
+attention=Math.min(1,attention+.16);
 }
 }
 });
 
-document.addEventListener('keyup',e=>{
-keys[e.code]=false;
-});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+// ===== 互動 =====
 
 function interact(){
-let found=null;
-let distance=3.5;
+let nearest=null;
+let distance=4;
 
-for(const p of [...students,teacher]){
+for(const p of people.concat([teacher])){
 const d=Math.hypot(
 p.position.x-player.x,
 p.position.z-player.z
 );
 if(d<distance){
+nearest=p;
 distance=d;
-found=p;
 }
 }
 
-if(found){
-if(found.userData.role==='teacher'){
-attention=Math.min(1,attention+0.4);
-message('老師：上課專心一點！');
-}else{
-message('同學：下課要不要一起去逛街？');
-if(progress===0||progress===3)complete();
-}
+if(nearest){
+if(nearest.userData.role==='teacher'){
+say('老師：請專心上課！');
+attention=Math.min(1,attention+.4);
 return;
 }
 
-if(player.z>23&&player.z<38){
-message('你進入了商店');
-if(progress===1)complete();
-}else{
-message('附近沒有可以互動的對象');
+say('NPC：你好！今天過得如何？');
+
+if(progress===0||progress===4)complete();
+return;
+}
+
+for(const s of shops){
+if(Math.hypot(s.x-player.x,s.z-player.z)<9){
+say('歡迎來到'+s.name+'！');
+if(progress===3)complete();
+return;
 }
 }
 
-function endGame(win){
-started=false;
-document.exitPointerLock();
-document.getElementById('start').style.display='grid';
-document.getElementById('intro').innerHTML=`
-<h1>${win?'成功下課！':'被老師發現了！'}</h1>
-<p>${win?'你完成了所有任務！':'這次挑戰結束，再試一次吧！'}</p>
-<button onclick="location.reload()">重新開始</button>
-`;
+if(player.z>-22&&player.z<-15){
+say('你走出了教學大樓。');
+if(progress===1)complete();
+return;
 }
+
+if(player.z>22&&player.z<30){
+say('你已經離開校園！');
+if(progress===2)complete();
+return;
+}
+
+say('附近沒有可以互動的對象。');
+}
+
+// ===== 遊戲主迴圈 =====
 
 let last=performance.now();
 
 function animate(now){
 requestAnimationFrame(animate);
 
-const dt=Math.min((now-last)/1000,0.04);
+const dt=Math.min((now-last)/1000,.04);
 last=now;
 
-if(started){
-remaining-=dt;
-cooldown=Math.max(0,cooldown-dt);
+if(started&&!ended){
 
-if(remaining<=0){
-endGame(progress>=4);
+time-=dt;
+cooldown=Math.max(0,cooldown-dt);
+actionTime-=dt;
+
+if(time<=0){
+finish(progress>=5);
 return;
 }
 
+if(actionTime<=0){
+document.getElementById('message').textContent='';
+document.getElementById('action').textContent='';
+}
+
+// 移動
 const forward=new THREE.Vector3(
 -Math.sin(player.yaw),0,-Math.cos(player.yaw)
 );
@@ -334,63 +482,88 @@ if(keys.KeyA)move.sub(right);
 
 if(move.lengthSq()>0){
 move.normalize();
-const speed=keys.ShiftLeft?2.2:5.2;
+const speed=keys.ShiftLeft?10:5.5;
 player.x+=move.x*speed*dt;
 player.z+=move.z*speed*dt;
 }
 
-player.x=THREE.MathUtils.clamp(player.x,-48,48);
-player.z=THREE.MathUtils.clamp(player.z,-45,45);
+player.x=THREE.MathUtils.clamp(player.x,-62,62);
+player.z=THREE.MathUtils.clamp(player.z,-58,105);
 
-camera.position.set(player.x,1.65,player.z);
+// 相機
+camera.position.set(player.x,1.7,player.z);
 camera.rotation.order='YXZ';
 camera.rotation.y=player.yaw;
 camera.rotation.x=player.pitch;
 
+// 手部動作
+if(move.lengthSq()>0){
+hands.position.y=Math.sin(now*.012)*.035;
+}else{
+hands.position.y=0;
+}
+
 // 老師注意度
-const inClass=player.z<-4&&player.z>-25;
-const distance=Math.hypot(
+const inClass=player.z<-20&&player.z>-50;
+const d=Math.hypot(
 player.x-teacher.position.x,
 player.z-teacher.position.z
 );
 
-if(inClass&&distance<24&&attention>0){
-attention=Math.min(1,attention+dt*0.12);
+if(inClass&&d<27&&attention>0){
+attention=Math.min(1,attention+dt*.15);
 }else{
-attention=Math.max(0,attention-dt*0.1);
+attention=Math.max(0,attention-dt*.12);
 }
 
-if(attention>=0.8){
-warnings++;
-attention=0.2;
-if(warnings>=4){
-endGame(false);
+if(attention>=.85){
+warning++;
+attention=.2;
+say('老師發現你了！警告 +1');
+
+if(warning>=4){
+finish(false);
 return;
 }
 }
 
-document.getElementById('time').textContent=
-Math.ceil(remaining);
+// NPC 動畫
+for(const p of people){
+p.userData.phase+=dt*3;
+p.userData.legs.forEach((leg,i)=>{
+leg.rotation.x=Math.sin(
+p.userData.phase+i*Math.PI
+)*.08;
+});
+}
 
-document.getElementById('warning').textContent=warnings;
+// HUD
+document.getElementById('time').textContent=
+Math.ceil(time);
+
+document.getElementById('warnings').textContent=
+warning;
 
 document.getElementById('fill').style.width=
-(attention*100)+'%';
+attention*100+'%';
 
-document.getElementById('notice').textContent=
-attention>0.5?'老師正在注意你！':'目前安全';
+document.getElementById('status').textContent=
+attention>.5?'老師正在注意你！':'目前安全';
 }
 
 renderer.render(scene,camera);
 }
 
-animate(performance.now());
+document.getElementById('task').textContent=missions[0];
 
 window.addEventListener('resize',()=>{
 camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(innerWidth,innerHeight);
 });
+
+requestAnimationFrame(animate);
+
 </script>
 </body>
 </html>
