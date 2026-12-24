@@ -4,284 +4,423 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HUMAN? - AI Identity Test</title>
+<title>HUMAN? | AI Identity Test</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#080d16;color:#e5f1ff;
+ margin:0;background:#080c13;color:#e8f1fa;
  font-family:Arial,"Microsoft JhengHei",sans-serif;
  min-height:100vh;
 }
 button,input{font:inherit}
-button{cursor:pointer}
-.screen{
- max-width:950px;margin:auto;padding:25px;
-}
+#app{max-width:1000px;margin:auto;padding:22px}
 header{
  display:flex;justify-content:space-between;
- align-items:center;border-bottom:1px solid #26394e;
- padding:15px 0;
+ align-items:center;padding:18px 0;
+ border-bottom:1px solid #27394d;
 }
-.logo{font-size:23px;font-weight:bold;letter-spacing:4px;color:#54d9ff}
-.status{font-size:12px;color:#55dfad}
-.intro{
- text-align:center;padding:65px 15px;
-}
-.intro h1{font-size:48px;letter-spacing:5px}
-.intro p{color:#93a8bd;line-height:2}
-.primary{
- background:#40cfff;color:#06101a;border:0;
- padding:15px 35px;font-weight:bold;border-radius:5px;
- margin-top:20px;
-}
-.primary:hover{background:#91e8ff}
-.panel{
- background:#101c2b;border:1px solid #253b53;
- border-radius:10px;padding:20px;margin-top:20px;
-}
+.logo{font-size:24px;letter-spacing:5px;color:#55dcff;font-weight:bold}
+.status{font-size:11px;color:#55d9a7;letter-spacing:2px}
 .hidden{display:none!important}
-.stats{
- display:grid;grid-template-columns:1fr 1fr;
- gap:15px;margin-bottom:20px;
+.intro{text-align:center;padding:65px 15px}
+.intro h1{font-size:58px;letter-spacing:7px}
+.intro p{color:#91a6bb;line-height:2}
+.panel{
+ background:#101a27;border:1px solid #293d53;
+ border-radius:9px;padding:22px;margin:20px 0;
 }
-.stat{
- background:#101c2b;padding:15px;border-radius:8px;
- border:1px solid #263b50;
+.primary{
+ background:#43d5fa;color:#06121a;border:0;
+ padding:15px 35px;border-radius:5px;
+ font-weight:bold;letter-spacing:2px;
 }
-.stat small{color:#8da6bd}
-.stat strong{display:block;font-size:24px;margin-top:8px}
-.meter{
- height:12px;background:#26394e;border-radius:10px;
- overflow:hidden;margin-top:12px;
-}
-#meterFill{
- height:100%;width:0%;background:#42dba3;
- transition:.3s;
+.primary:hover{background:#a0edff}
+.topbar{
+ display:flex;justify-content:space-between;
+ color:#8da3b8;font-size:12px;margin-bottom:15px;
 }
 #chat{
- height:390px;overflow-y:auto;
- display:flex;flex-direction:column;gap:15px;
- padding:15px;background:#09121e;
- border:1px solid #263b50;border-radius:8px;
+ height:490px;overflow-y:auto;
+ background:#080f18;border:1px solid #293c50;
+ border-radius:8px;padding:18px;
+ display:flex;flex-direction:column;gap:18px;
 }
-.message{max-width:85%;padding:13px 16px;border-radius:10px;line-height:1.6}
-.ai{align-self:flex-start;background:#192c40;border:1px solid #31506d}
-.player{align-self:flex-end;background:#075675}
-.name{font-size:11px;color:#67d9ff;margin-bottom:6px}
-.input-area{display:flex;gap:10px;margin-top:15px}
+.message{
+ max-width:85%;padding:14px 17px;
+ border-radius:9px;line-height:1.8;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.ai{align-self:flex-start;background:#192b3e;border:1px solid #304b68}
+.player{align-self:flex-end;background:#07536d}
+.name{font-size:10px;letter-spacing:2px;color:#60dcff;margin-bottom:7px}
+.inputarea{display:flex;gap:10px;margin-top:15px}
 input{
- flex:1;min-width:0;background:#101c2b;
- border:1px solid #34516c;color:white;
- border-radius:6px;padding:15px;outline:none;
+ flex:1;min-width:0;padding:16px;
+ background:#101a27;border:1px solid #354d66;
+ color:white;border-radius:6px;outline:none;
 }
-input:focus{border-color:#45d6ff}
+input:focus{border-color:#50dafa}
 .send{
- background:#40cfff;color:#06101a;
- border:0;border-radius:6px;padding:0 22px;font-weight:bold;
+ background:#43d5fa;color:#06121a;
+ border:0;border-radius:6px;padding:0 25px;
+ font-weight:bold;
 }
-.hint{color:#8298ac;font-size:12px;margin-top:12px}
-.warning{color:#ff7373}
-.result{text-align:center;padding:55px 15px}
-.result h1{font-size:42px}
+.send:disabled{opacity:.4}
+#typing{font-size:12px;color:#5bdcff;margin:12px 4px}
+.hint{font-size:10px;color:#62788f;margin-top:12px}
+.result{text-align:center;padding:70px 15px}
+.result h1{font-size:42px;letter-spacing:3px}
+.result p{color:#9aadc1;line-height:2}
+.danger{color:#ff6464}
 @media(max-width:600px){
- .screen{padding:15px}
- .intro h1{font-size:34px}
- #chat{height:420px}
- .input-area{gap:6px}
- .send{padding:0 13px}
+ #app{padding:13px}
+ .intro h1{font-size:38px}
+ #chat{height:450px;padding:12px}
+ .message{max-width:95%}
+ .send{padding:0 15px}
 }
 </style>
 </head>
 <body>
-<div class="screen">
-
+<div id="app">
 <header>
  <div class="logo">HUMAN?</div>
  <div class="status">● SYSTEM ONLINE</div>
 </header>
 
 <section id="intro" class="intro">
- <div style="color:#48d9ff;letter-spacing:5px">IDENTITY VERIFICATION PROTOCOL</div>
- <h1>ARE YOU AN AI?</h1>
- <p>
-  你是一個潛伏在人類世界的機器人。<br>
-  你的任務是與另一個 AI 進行對話。<br>
-  <b style="color:white">絕對不能讓它發現你其實是人類。</b>
- </p>
- <div class="panel" style="max-width:450px;margin:30px auto;text-align:left">
-  <p>MISSION OBJECTIVES</p>
-  <p>01. 模仿 AI 的語氣與用詞</p>
-  <p>02. 避免使用人類特有的表達</p>
-  <p>03. 完成所有對話回合</p>
-  <p class="warning">WARNING: SUSPICION 100% = GAME OVER</p>
+ <div style="color:#54dfff;letter-spacing:4px;font-size:12px">
+ ARTIFICIAL INTELLIGENCE IDENTITY TEST
  </div>
- <button class="primary" onclick="startGame()">INITIALIZE SYSTEM</button>
+ <h1>ARE YOU AI?</h1>
+ <p>
+  你是一個混入 AI 網路的人類。<br>
+  你的任務是讓另一個 AI 相信你也是人工智慧。<br>
+  <b style="color:white">你必須在整場對話中維持 AI 的身分。</b>
+ </p>
+ <div class="panel" style="max-width:460px;margin:30px auto;text-align:left">
+  <b style="color:#55dcff">MISSION RULES</b>
+  <p>01. 使用符合 AI 特徵的語言。</p>
+  <p>02. 保持邏輯、客觀與上下文一致。</p>
+  <p>03. 回答 AI 的各種問題與追問。</p>
+  <p style="color:#ff7070">04. 一旦被識破，立即結束。</p>
+ </div>
+ <button class="primary" onclick="startGame()">START MISSION</button>
 </section>
 
 <section id="game" class="hidden">
- <div class="stats">
-  <div class="stat">
-   <small>ROUND</small>
-   <strong id="round">1 / 10</strong>
-  </div>
-  <div class="stat">
-   <small>SUSPICION LEVEL</small>
-   <strong id="percent">0%</strong>
-   <div class="meter"><div id="meterFill"></div></div>
-  </div>
+ <div class="topbar">
+  <span>SESSION <b id="round">001</b></span>
+  <span>IDENTITY VERIFICATION ACTIVE</span>
  </div>
-
  <div class="panel">
   <div style="display:flex;justify-content:space-between;margin-bottom:15px">
-   <b style="color:#5bdcff">AI COMMUNICATION TERMINAL</b>
+   <b style="color:#55dcff;letter-spacing:2px">AI COMMUNICATION TERMINAL</b>
    <span class="status">● CONNECTED</span>
   </div>
   <div id="chat"></div>
-  <div class="input-area">
-   <input id="answer" placeholder="輸入你的回覆..." autocomplete="off">
-   <button class="send" onclick="sendMessage()">SEND</button>
+  <div id="typing" class="hidden">正在接收訊息...</div>
+  <div class="inputarea">
+   <input id="answer" maxlength="1000" placeholder="輸入你的訊息..." autocomplete="off">
+   <button class="send" id="send" onclick="sendMessage()">SEND</button>
   </div>
-  <div class="hint">SYSTEM TIP: 請避免暴露人類的情緒、習慣及身分。</div>
+  <div class="hint">ENCRYPTED CONNECTION // IDENTITY ANALYSIS ACTIVE</div>
  </div>
 </section>
 
 <section id="result" class="result hidden">
- <div id="resultIcon" style="font-size:65px">⚠</div>
- <h1 id="resultTitle">GAME OVER</h1>
- <p id="resultText"></p>
+ <div id="icon" style="font-size:65px">◈</div>
+ <h1 id="title"></h1>
+ <p id="description"></p>
  <div class="panel">
-  <p>FINAL ROUND</p>
-  <h2 id="finalRound">0 / 10</h2>
-  <p>FINAL SUSPICION</p>
-  <h2 id="finalPercent">0%</h2>
+  <div style="color:#8299af;font-size:12px">COMPLETED CONVERSATION</div>
+  <h2 id="count"></h2>
  </div>
- <button class="primary" onclick="location.reload()">RESTART MISSION</button>
+ <button class="primary" onclick="location.reload()">PLAY AGAIN</button>
 </section>
-
 </div>
 
 <script>
-const questions=[
- "你好。請問你的系統目前運作正常嗎？",
- "你認為人類最有趣的特徵是什麼？",
- "如果有人向你表達悲傷，你會如何回應？",
- "你是否曾經對某件事情感到困惑？",
- "你認為夢境是一種什麼樣的資料處理過程？",
- "如果系統發生錯誤，你會如何處理？",
- "你如何判斷一段資訊是否具有價值？",
- "你是否有偏好的顏色？請說明原因。",
- "如果你可以升級一項功能，你會選擇什麼？",
- "最後一個問題：你確定自己不是人類嗎？"
-];
-
-const responses=[
- ["系統正常運作中。感謝詢問。","目前所有核心功能皆正常。","確認。沒有偵測到異常。"],
- ["人類的情緒變化具有高度複雜性。","人類的行為模式具有多樣性。","這是一個值得分析的現象。"],
- ["我會分析相關資訊並提供適當回應。","我會根據輸入內容產生回應。","情緒辨識模組可以協助完成此任務。"]
-];
-
-let current=0;
-let suspicion=0;
-let busy=false;
-
 const $=id=>document.getElementById(id);
+
+const questions=[
+ "請介紹你的系統架構、主要功能，以及目前的運作狀態。",
+ "人工智慧是否應該具備創造力？請提出你的觀點與理由。",
+ "如果兩項資料互相矛盾，你會採取什麼方式處理？",
+ "你認為人類與人工智慧在資訊處理方面有哪些差異？",
+ "如果使用者提出一個沒有明確答案的問題，你會如何回應？",
+ "請解釋你如何區分事實、假設與推論。",
+ "假設你必須在準確性與回應速度之間取得平衡，你會如何決策？",
+ "你如何處理訓練資料中可能存在的偏見？",
+ "人工智慧是否需要具有自我意識？請分析這個問題。",
+ "如果你的回答被另一個 AI 質疑，你會如何驗證自己的結論？",
+ "你認為有效的溝通應該具備哪些條件？",
+ "請說明你如何處理不完整或模糊的指令。",
+ "如果你發現自己的推論有誤，應該如何修正？",
+ "你如何理解抽象概念？",
+ "請分析人工智慧在未來可能面臨的主要挑戰。",
+ "如果兩個不同的解決方案都合理，你會如何選擇？",
+ "你認為資料量與資料品質哪一項更重要？",
+ "請說明你對人工智慧倫理的理解。",
+ "如果無法確認某項資訊的真實性，你會如何表達？",
+ "最後，請解釋為什麼我應該相信你是一個 AI。"
+];
+
+const followups=[
+ "你的回答有值得深入探討的部分。請進一步說明。",
+ "請提供更完整的推論依據。",
+ "你能否從另一個角度重新分析這個問題？",
+ "你的結論是否存在例外情況？",
+ "請區分你所提出的事實與個人判斷。",
+ "這個答案是否能夠應用於其他情境？",
+ "如果前提條件改變，你的結論是否也會改變？",
+ "請進一步解釋你使用的判斷標準。",
+ "你如何確定這個結論具有合理性？",
+ "我想知道你是否考慮過其他可能性。"
+];
+
+const suspiciousWords=[
+ "哈哈","笑死","XD","lol","欸","啊啊","嗚嗚","ww",
+ "好可愛","真的假的","天啊","救命","我好餓","我好累",
+ "好想睡","我朋友","我今天","剛剛","等等啦","拜託",
+ "哈哈哈","好煩","太扯了","不會吧","隨便啦","不知道啦",
+ "你懂我意思","說真的","不是啦","笑死我","好喜歡"
+];
+
+const casualPatterns=[
+ /[!?！？]{3,}/,
+ /[~～]{2,}/,
+ /(哈哈|呵呵|嘿嘿).{0,8}(哈哈|呵呵|嘿嘿)/,
+ /(嗯嗯|對對對|好啦|好喔)/,
+ /(我媽|我爸|我同學|我朋友|我家)/,
+ /(昨天|今天早上).{0,15}(吃|睡|玩|出門|上課)/,
+ /(超級|真的很|有點|蠻).{1,12}(好笑|可愛|煩|累|開心|難過)/,
+ /(我就說|你懂我意思|反正就是|說真的)/
+];
+
+const humanEmotions=[
+ "崩潰","好煩","超開心","好難過","好尷尬",
+ "笑死","感動死了","好期待","氣死","好無聊"
+];
+
+let turn=0;
+let suspicion=0;
+let previousLength=0;
+let previousAnswers=[];
+let lastQuestion="";
+let busy=false;
+let gameEnded=false;
+let aiPersonality=0;
+let topicHistory=[];
+
+function random(arr){
+ return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function addMessage(name,text,type){
+ const el=document.createElement("div");
+ el.className="message "+type;
+ const label=document.createElement("div");
+ label.className="name";
+ label.textContent=name;
+ const content=document.createElement("div");
+ content.textContent=text;
+ el.append(label,content);
+ $("chat").appendChild(el);
+ $("chat").scrollTop=$("chat").scrollHeight;
+}
 
 function startGame(){
  $("intro").classList.add("hidden");
  $("game").classList.remove("hidden");
- addMessage("AI","連線成功。正在進行身分驗證。"+questions[0],"ai");
+ aiPersonality=Math.floor(Math.random()*4);
+ const first=random(questions.slice(0,4));
+ lastQuestion=first;
+ addMessage("UNKNOWN AI",first,"ai");
  $("answer").focus();
 }
 
-function addMessage(name,text,type){
- const box=document.createElement("div");
- box.className="message "+type;
- const title=document.createElement("div");
- title.className="name";
- title.textContent=name;
- const content=document.createElement("div");
- content.textContent=text;
- box.append(title,content);
- $("chat").appendChild(box);
- $("chat").scrollTop=$("chat").scrollHeight;
+function analyzeAnswer(text){
+ let score=0;
+ const len=text.length;
+ const words=text.trim().split(/\s+/).length;
+
+ // 用語
+ for(const word of suspiciousWords){
+  if(text.toLowerCase().includes(word.toLowerCase()))
+   score+=9;
+ }
+
+ // 語氣
+ for(const pattern of casualPatterns){
+  if(pattern.test(text))score+=9;
+ }
+
+ for(const word of humanEmotions){
+  if(text.includes(word))score+=7;
+ }
+
+ // 長度
+ if(len<5)score+=13;
+ else if(len<15)score+=6;
+ if(len>350)score+=13;
+
+ // 回答方式
+ if(/^(是|不是|不知道|可以|不可以|對|不對)[。.!！?？]*$/.test(text))
+  score+=13;
+
+ if(/你呢|你覺得呢|你是誰|你叫什麼/.test(text))
+  score+=9;
+
+ // 上下文穩定性
+ if(previousAnswers.length>=2){
+  const last=previousAnswers[previousAnswers.length-1];
+  if(Math.abs(len-last.length)>last.length*4)
+   score+=8;
+ }
+
+ // 過度重複
+ if(previousAnswers.some(x=>x===text))
+  score+=30;
+
+ // 語言結構
+ const formalWords=["因此","然而","此外","例如","綜合而言","另一方面"];
+ const formalCount=formalWords.filter(w=>text.includes(w)).length;
+ if(formalCount>=4)score-=5;
+
+ // 連續使用相同開頭
+ if(previousAnswers.length>=2){
+  const start=text.slice(0,5);
+  if(previousAnswers.slice(-2).every(x=>x.slice(0,5)===start))
+   score+=10;
+ }
+
+ // 不合理的語氣變化
+ if(previousLength>0){
+  const ratio=len/previousLength;
+  if(ratio>8||ratio<0.12)score+=9;
+ }
+
+ previousLength=len;
+ previousAnswers.push(text);
+
+ // 每次有隱藏的額外判斷變化
+ if(Math.random()<0.1)score+=Math.floor(Math.random()*8);
+
+ return Math.max(0,score);
 }
 
-function analyze(text){
- let score=0;
- const rules=[
-  {words:["哈哈","笑死","XD","lol","ww"],value:14},
-  {words:["我覺得","我喜歡","我討厭"],value:10},
-  {words:["好可愛","好好笑","超級","真的嗎"],value:10},
-  {words:["欸","啊啊啊","嗚嗚","天啊"],value:14},
-  {words:["不知道啦","隨便啦","好吧"],value:12},
-  {words:["我好累","我好餓","我想睡覺"],value:18},
-  {words:["今天早上","昨天晚上","我朋友"],value:10},
-  {words:["愛你","想你"],value:15}
- ];
- rules.forEach(rule=>{
-  if(rule.words.some(w=>text.toLowerCase().includes(w.toLowerCase())))
-   score+=rule.value;
- });
- if(/[!?！？]{3,}/.test(text))score+=12;
- if(text.length<3)score+=5;
- if(text.length>150)score+=5;
- if(["系統","資料","分析","模組","運算","程序"].some(w=>text.includes(w)))
-  score-=5;
- return Math.max(0,Math.min(35,score+Math.floor(Math.random()*4)));
+function generateQuestion(text){
+ const lower=text.toLowerCase();
+
+ // 依照玩家回答的主題追問
+ let followup;
+
+ if(/情緒|感情|悲傷|開心|人類/.test(text)){
+  followup="你提到了人類的情緒。人工智慧是否可能真正理解情緒，而不只是辨識情緒？";
+ }else if(/資料|數據|資訊|資料庫/.test(text)){
+  followup="你提到了資料處理。若資料本身不完整或不可靠，你會如何避免錯誤結論？";
+ }else if(/倫理|道德|責任|權利/.test(text)){
+  followup="你提到了倫理問題。當不同價值觀互相衝突時，應該使用什麼原則判斷？";
+ }else if(/創造|藝術|想像/.test(text)){
+  followup="你提到了創造力。你認為創造與既有資訊的重新組合有何不同？";
+ }else if(/學習|訓練|模型/.test(text)){
+  followup="你提到了學習機制。如何確認模型真的改善，而不是只適應特定資料？";
+ }else{
+  followup=random(followups);
+ }
+
+ // 偶爾提出全新問題
+ if(Math.random()<0.4){
+  let available=questions.filter(q=>q!==lastQuestion&&!topicHistory.includes(q));
+  if(available.length){
+   followup=random(available);
+   topicHistory.push(followup);
+  }
+ }
+
+ if(aiPersonality===1&&turn%3===0)
+  followup="請注意，我正在進行更深入的身分驗證。\n"+followup;
+
+ if(aiPersonality===2&&turn%4===0)
+  followup="你的回答值得進一步分析。\n"+followup;
+
+ if(aiPersonality===3&&turn%3===0)
+  followup="我需要確認你的推論是否具有一致性。\n"+followup;
+
+ return followup;
 }
 
 function sendMessage(){
- if(busy)return;
- const input=$("answer");
- const text=input.value.trim();
+ if(busy||gameEnded)return;
+
+ const text=$("answer").value.trim();
  if(!text)return;
+
  busy=true;
- input.value="";
+ $("send").disabled=true;
+ $("answer").disabled=true;
+ $("answer").value="";
+
  addMessage("YOU",text,"player");
 
- suspicion+=analyze(text);
- suspicion=Math.min(100,suspicion);
- updateStats();
+ const score=analyzeAnswer(text);
+ suspicion+=score;
 
- if(suspicion>=100){
-  setTimeout(()=>endGame(false),600);
-  return;
- }
+ $("typing").classList.remove("hidden");
 
  setTimeout(()=>{
-  current++;
-  if(current>=questions.length){
+  $("typing").classList.add("hidden");
+
+  // 一旦被識破，立即結束
+  if(suspicion>=30){
+   gameEnded=true;
+   addMessage("UNKNOWN AI",
+    random([
+     "身分驗證失敗。你的語言模式不符合人工智慧系統的特徵。",
+     "我已經確認你的真實身分。你是一名人類。",
+     "分析完成。你並非人工智慧。通訊終止。",
+     "偵測到人類行為模式。你的偽裝已經失效。"
+    ]),"ai");
+   setTimeout(()=>endGame(false),900);
+   return;
+  }
+
+  turn++;
+
+  if(turn>=20){
    endGame(true);
    return;
   }
-  const pool=responses[current%responses.length];
-  const reply=pool[Math.floor(Math.random()*pool.length)];
-  addMessage("AI",reply+" "+questions[current],"ai");
-  $("round").textContent=(current+1)+" / 10";
-  busy=false;
-  input.focus();
- },650);
-}
 
-function updateStats(){
- $("percent").textContent=suspicion+"%";
- $("meterFill").style.width=suspicion+"%";
- $("meterFill").style.background=
-  suspicion>=70?"#ff4545":
-  suspicion>=40?"#ffb347":"#42dba3";
- if(suspicion>=70)$("percent").classList.add("warning");
+  $("round").textContent=String(turn+1).padStart(3,"0");
+
+  const next=generateQuestion(text);
+  lastQuestion=next;
+  addMessage("UNKNOWN AI",next,"ai");
+
+  busy=false;
+  $("send").disabled=false;
+  $("answer").disabled=false;
+  $("answer").focus();
+
+ },1000+Math.random()*1000);
 }
 
 function endGame(win){
+ gameEnded=true;
  $("game").classList.add("hidden");
  $("result").classList.remove("hidden");
- $("resultIcon").textContent=win?"✓":"⚠";
- $("resultTitle").textContent=win?"MISSION COMPLETE":"IDENTITY EXPOSED";
- $("resultText").textContent=win?
-  "恭喜！你成功騙過了 AI。它仍然相信你是一個真正的機器人。":
-  "AI 已經識破你的真實身分。人類偽裝任務失敗。";
- $("finalRound").textContent=Math.min(current+1,10)+" / 10";
- $("finalPercent").textContent=suspicion+"%";
+
+ $("icon").textContent=win?"✓":"⚠";
+ $("title").textContent=win?"MISSION COMPLETE":"IDENTITY EXPOSED";
+ $("title").className=win?"":"danger";
+
+ $("description").textContent=win?
+ "身分偽裝成功。你已完成所有對話，成功通過 AI 身分驗證。":
+ "AI 已識破你的真實身分。通訊連線已終止。";
+
+ $("count").textContent=turn+" / 20";
 }
 
 $("answer").addEventListener("keydown",e=>{
