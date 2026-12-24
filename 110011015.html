@@ -1,524 +1,370 @@
 
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KEY RUSH - Reflex Challenge</title>
+<title>KEY RUSH - 極限反應挑戰</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- min-height:100vh;
- background:#080b12;
- color:#edf5ff;
- font-family:Arial,"Microsoft JhengHei",sans-serif;
- display:flex;
- justify-content:center;
- align-items:center;
+  margin:0;min-height:100vh;
+  background:radial-gradient(circle at 50% 0%,#18304b,#080d18 65%);
+  color:#f4f7ff;font-family:Arial,"Noto Sans TC",sans-serif;
+  display:flex;justify-content:center;align-items:center;
+  padding:20px;
 }
-#app{
- width:100%;
- max-width:950px;
- padding:25px;
+.app{
+  width:min(720px,100%);background:#101a2a;
+  border:1px solid #29405c;border-radius:22px;
+  padding:28px;box-shadow:0 20px 70px #0009;
 }
-header{
- display:flex;
- justify-content:space-between;
- align-items:center;
- border-bottom:1px solid #26364a;
- padding:15px 0;
+header{text-align:center}
+.logo{font-size:13px;letter-spacing:5px;color:#65d9ff}
+h1{font-size:42px;margin:10px 0 4px;letter-spacing:3px}
+.sub{color:#91a6c0;font-size:14px}
+.modes{display:flex;gap:12px;margin:25px 0}
+.mode{
+  flex:1;padding:16px;border:1px solid #344b67;
+  background:#17263a;color:#dceaff;border-radius:13px;
+  cursor:pointer;font-size:16px;font-weight:bold;
 }
-.logo{
- font-size:25px;
- font-weight:900;
- letter-spacing:5px;
- color:#52e2ff;
-}
-.status{
- color:#54dba8;
- font-size:11px;
- letter-spacing:2px;
-}
-.screen{
- text-align:center;
- padding:45px 10px;
-}
-h1{
- font-size:55px;
- letter-spacing:5px;
- margin:15px 0;
-}
-.subtitle{
- color:#8fa4ba;
- line-height:2;
+.mode.active{border-color:#53d9ff;background:#16354a;color:#6de2ff}
+.info{
+  display:flex;justify-content:space-between;gap:10px;
+  margin:20px 0;color:#9eb2ca;font-size:14px;
 }
 .panel{
- background:#101a29;
- border:1px solid #2b4058;
- border-radius:12px;
- padding:25px;
- margin:20px 0;
+  background:#0a1220;border:1px solid #263c56;
+  border-radius:17px;padding:28px 18px;text-align:center;
 }
-.primary{
- background:#43d9ff;
- color:#06111b;
- border:0;
- border-radius:6px;
- padding:15px 40px;
- font-weight:bold;
- letter-spacing:2px;
- cursor:pointer;
+.tag{font-size:12px;color:#65d9ff;letter-spacing:3px}
+.prompt{
+  font-size:clamp(34px,8vw,65px);font-weight:800;
+  letter-spacing:2px;margin:28px 0;overflow-wrap:anywhere;
+  min-height:75px;
 }
-.primary:hover{background:#a2edff}
-.hidden{display:none!important}
-.stats{
- display:grid;
- grid-template-columns:repeat(3,1fr);
- gap:12px;
- margin-bottom:20px;
-}
-.stat{
- background:#101a29;
- border:1px solid #293e54;
- border-radius:8px;
- padding:14px;
-}
-.stat small{
- color:#8198af;
- letter-spacing:2px;
- font-size:10px;
-}
-.stat strong{
- display:block;
- font-size:25px;
- margin-top:8px;
-}
-.arena{
- min-height:340px;
- display:flex;
- flex-direction:column;
- justify-content:center;
- align-items:center;
- background:radial-gradient(ellipse at center,#172c40,#0a101b 75%);
- border:1px solid #30475f;
- border-radius:12px;
- padding:25px;
- position:relative;
- overflow:hidden;
-}
-.arena::before{
- content:"";
- position:absolute;
- inset:0;
- background:repeating-linear-gradient(
- transparent 0px,transparent 3px,
- rgba(255,255,255,.012) 4px
- );
- pointer-events:none;
-}
-.label{
- color:#6e91ad;
- font-size:12px;
- letter-spacing:4px;
-}
-#target{
- font-size:clamp(42px,9vw,85px);
- font-weight:900;
- letter-spacing:8px;
- margin:30px 0;
- color:#55e1ff;
- text-shadow:0 0 25px #21bde766;
- overflow-wrap:anywhere;
- max-width:100%;
-}
-#target.danger{
- color:#ff6565;
- text-shadow:0 0 25px #ff444466;
-}
+.prompt.key{font-size:clamp(25px,6vw,43px);color:#ffe17a}
 .timer{
- width:100%;
- max-width:500px;
- height:10px;
- background:#253548;
- border-radius:20px;
- overflow:hidden;
+  height:9px;background:#26364b;border-radius:20px;
+  overflow:hidden;margin:18px 0 8px;
 }
-#timerbar{
- width:100%;
- height:100%;
- background:#4ed9ff;
- transition:width .05s linear;
+.bar{height:100%;width:100%;background:#4bd8ff;transition:width .05s linear}
+.time{font-size:14px;color:#9eb2ca}
+.answer{
+  width:100%;padding:16px;border-radius:12px;
+  border:1px solid #45617e;background:#17263a;
+  color:white;font-size:22px;text-align:center;outline:none;
 }
-#typed{
- margin-top:20px;
- min-height:35px;
- font-size:23px;
- letter-spacing:5px;
- color:#a9c3d9;
+.answer:focus{border-color:#5bdfff}
+.answer::placeholder{color:#71869e}
+.submit,.start{
+  width:100%;padding:16px;margin-top:12px;
+  border:0;border-radius:12px;background:#52d9ff;
+  color:#071522;font-size:17px;font-weight:bold;cursor:pointer;
 }
-#instruction{
- color:#849ab0;
- font-size:13px;
- margin-top:12px;
+.submit:disabled{opacity:.4;cursor:not-allowed}
+.message{min-height:25px;margin-top:15px;color:#9eb2ca;font-size:14px}
+.result{display:none;text-align:center;padding:25px 5px}
+.result h2{font-size:32px}
+.result p{color:#a9bbd0;line-height:1.8}
+button:active{transform:scale(.98)}
+.hidden{display:none!important}
+.rules{
+  color:#8da3bc;font-size:13px;line-height:1.8;
+  margin-top:20px;
 }
-#keyboard{
- margin-top:20px;
- display:flex;
- justify-content:center;
- gap:7px;
- flex-wrap:wrap;
-}
-.key{
- min-width:38px;
- padding:12px 14px;
- background:#17283b;
- border:1px solid #405a75;
- border-radius:6px;
- color:#dcecff;
- font-weight:bold;
- box-shadow:0 3px 0 #060a10;
-}
-.key.active{
- background:#42c9ed;
- color:#06121c;
- transform:translateY(3px);
- box-shadow:none;
-}
-.result h1{font-size:45px}
-.result .score{
- font-size:65px;
- font-weight:bold;
- color:#52ddff;
- margin:20px;
-}
-.result p{color:#91a6bb;line-height:2}
-@keyframes shake{
- 0%,100%{transform:translateX(0)}
- 25%{transform:translateX(-8px)}
- 75%{transform:translateX(8px)}
-}
-.shake{animation:shake .2s}
-@media(max-width:600px){
- #app{padding:13px}
- h1{font-size:38px}
- .arena{min-height:300px}
- #target{letter-spacing:3px}
- .stats{gap:6px}
- .stat{padding:10px 5px}
- .stat strong{font-size:20px}
+@media(max-width:500px){
+  .app{padding:20px 15px}
+  h1{font-size:34px}
+  .modes{gap:8px}
+  .mode{padding:13px 5px;font-size:14px}
+  .panel{padding:22px 13px}
+  .prompt{letter-spacing:1px}
 }
 </style>
 </head>
 <body>
-<div id="app">
+<div class="app">
+  <header>
+    <div class="logo">REACTION SPEED TEST</div>
+    <h1>KEY RUSH</h1>
+    <div class="sub">你的反應速度，能撐過幾關？</div>
+  </header>
 
-<header>
- <div class="logo">KEY RUSH</div>
- <div class="status">● SYSTEM READY</div>
-</header>
-
-<!-- 首頁 -->
-<section id="home" class="screen">
- <div class="label">EXTREME REFLEX CHALLENGE</div>
- <h1>KEY RUSH</h1>
- <p class="subtitle">
-  你的反應速度，能跟上題目出現的速度嗎？<br>
-  看清楚指令，在時間結束前正確輸入。
- </p>
-
- <div class="panel" style="max-width:500px;margin:30px auto;text-align:left">
-  <div style="color:#55dcff;font-weight:bold">GAME RULES</div>
-  <p>01. 看清楚螢幕上的文字或符號。</p>
-  <p>02. 使用鍵盤輸入完全相同的內容。</p>
-  <p>03. 任何輸入錯誤，立即失敗。</p>
-  <p>04. 時間歸零，立即失敗。</p>
-  <p>05. 每次通關，難度都會增加。</p>
- </div>
-
- <button class="primary" onclick="startGame()">START GAME</button>
- <p class="subtitle" style="font-size:12px;margin-top:25px">
-  30 ROUNDS TO VICTORY
- </p>
-</section>
-
-<!-- 遊戲 -->
-<section id="game" class="hidden">
- <div class="stats">
-  <div class="stat">
-   <small>ROUND</small>
-   <strong id="round">1 / 30</strong>
+  <div class="modes" id="modes">
+    <button class="mode" id="mobileMode">📱 手機版</button>
+    <button class="mode" id="pcMode">⌨️ 電腦版</button>
   </div>
-  <div class="stat">
-   <small>SCORE</small>
-   <strong id="score">0</strong>
+
+  <div id="intro">
+    <div class="panel">
+      <div class="tag">CHOOSE YOUR CHALLENGE</div>
+      <h2 id="modeTitle">請選擇遊戲模式</h2>
+      <p id="modeDesc" class="sub">手機與電腦有不同的題目。</p>
+      <button class="start" id="startBtn">開始挑戰</button>
+    </div>
+    <div class="rules" id="rules">
+      手機版：中文、英文、數字、特殊符號。<br>
+      電腦版：除了文字題，還有特殊鍵盤按鍵挑戰。<br>
+      答錯或超時，遊戲立即結束。
+    </div>
   </div>
-  <div class="stat">
-   <small>TIME</small>
-   <strong id="time">3.5s</strong>
+
+  <div id="game" class="hidden">
+    <div class="info">
+      <span>ROUND <b id="round">1</b> / 30</span>
+      <span>SCORE <b id="score">0</b></span>
+      <span id="modeLabel">手機版</span>
+    </div>
+    <div class="panel">
+      <div class="tag" id="questionType">TYPE THIS EXACTLY</div>
+      <div class="prompt" id="prompt">A</div>
+      <div class="timer"><div class="bar" id="bar"></div></div>
+      <div class="time">剩餘時間：<span id="time">3.0</span> 秒</div>
+      <div id="textArea">
+        <input class="answer" id="answer" type="text"
+          placeholder="輸入上方顯示的內容"
+          autocomplete="off" autocapitalize="off"
+          spellcheck="false">
+        <button class="submit" id="submitBtn">確認答案 ↵</button>
+      </div>
+      <div id="keyHint" class="hidden sub">
+        請直接按下指定的實體鍵盤按鍵
+      </div>
+      <div class="message" id="message"></div>
+    </div>
   </div>
- </div>
 
- <div class="arena" id="arena">
-  <div class="label">TYPE THIS IMMEDIATELY</div>
-  <div id="target">A7#K</div>
-  <div class="timer">
-   <div id="timerbar"></div>
+  <div class="result" id="result">
+    <h2 id="resultTitle">GAME OVER</h2>
+    <p id="resultText"></p>
+    <button class="start" id="againBtn">重新挑戰</button>
   </div>
-  <div id="typed">_</div>
-  <div id="instruction">等待題目開始...</div>
- </div>
-
- <div id="keyboard"></div>
- <p class="subtitle" style="font-size:12px">
-  WRONG KEY = GAME OVER
- </p>
-</section>
-
-<!-- 結果 -->
-<section id="result" class="screen result hidden">
- <div id="resultLabel" class="label">MISSION TERMINATED</div>
- <h1 id="resultTitle">GAME OVER</h1>
- <div class="score" id="finalScore">0</div>
- <p id="resultDescription"></p>
- <div class="panel">
-  <p>最高通關回合</p>
-  <h2 id="finalRound">0</h2>
-  <p>完成題數</p>
-  <h2 id="completed">0</h2>
- </div>
- <button class="primary" onclick="location.reload()">TRY AGAIN</button>
-</section>
-
 </div>
 
 <script>
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-let round=0;
-let score=0;
-let completed=0;
-let target="";
-let typed="";
-let deadline=0;
-let duration=0;
-let timer=null;
-let active=false;
-let gameOver=false;
-let nextTimer=null;
+let mode = "";
+let round = 0;
+let score = 0;
+let current = null;
+let deadline = 0;
+let timer = null;
+let active = false;
+let composing = false;
 
-const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const numbers="0123456789";
-const symbols="!@#$%&*?+-=";
+const mobileTexts = [
+  "A","z","Q","m","7","3","@","#","%","&",
+  "你好","加油","綠鬣蜥","人工智慧",
+  "Hello","hello","OpenAI","Taiwan",
+  "A你B","#你好","7xK","a@B",
+  "!?","~","^","+=","[]","{}",
+  "今天也要加油","你準備好了嗎",
+  "ABC123","aB#9","Go!","YES","No"
+];
 
-function randomChar(str){
- return str[Math.floor(Math.random()*str.length)];
+const pcKeys = [
+  "ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
+  "Escape","Tab","F1","F2","F5","Home",
+  "End","PageUp","PageDown","Insert","Delete",
+  " "
+];
+
+function chooseMode(m){
+  if(active) return;
+  mode = m;
+  $("mobileMode").classList.toggle("active",m==="mobile");
+  $("pcMode").classList.toggle("active",m==="pc");
+  $("modeTitle").textContent = m==="mobile" ? "📱 手機版" : "⌨️ 電腦版";
+  $("modeDesc").textContent = m==="mobile"
+    ? "輸入中文、英文、數字及特殊符號。"
+    : "除了文字題，還要挑戰實體鍵盤特殊按鍵。";
+  $("modeLabel").textContent = m==="mobile" ? "手機版" : "電腦版";
+  $("startBtn").disabled = false;
 }
 
-// 根據回合產生題目
-function generateTarget(r){
- let chars="";
+$("mobileMode").onclick = () => chooseMode("mobile");
+$("pcMode").onclick = () => chooseMode("pc");
 
- if(r<=3){
-  chars=letters;
- }else if(r<=6){
-  chars=letters+numbers;
- }else if(r<=10){
-  chars=letters+numbers+symbols;
- }else{
-  chars=letters+numbers+symbols;
- }
-
- let length;
-
- if(r<=3)length=1;
- else if(r<=6)length=Math.floor(Math.random()*2)+2;
- else if(r<=10)length=Math.floor(Math.random()*3)+3;
- else if(r<=15)length=Math.floor(Math.random()*3)+4;
- else if(r<=20)length=Math.floor(Math.random()*4)+5;
- else length=Math.floor(Math.random()*5)+6;
-
- let result="";
- for(let i=0;i<length;i++){
-  result+=randomChar(chars);
- }
-
- return result;
+function randomItem(arr){
+  return arr[Math.floor(Math.random()*arr.length)];
 }
 
-// 時間隨難度下降
-function getDuration(r){
- if(r<=3)return 3.5;
- if(r<=6)return 3.0;
- if(r<=10)return 2.7;
- if(r<=15)return 2.4;
- if(r<=20)return 2.1;
- if(r<=25)return 1.8;
- return 1.5;
+function makeQuestion(){
+  // 電腦版每隔幾關加入特殊實體按鍵
+  if(mode==="pc" && round>=4 && Math.random()<0.32){
+    return {type:"key",value:randomItem(pcKeys)};
+  }
+
+  let pool = mobileTexts;
+  let value = randomItem(pool);
+
+  // 後期增加混合字串難度
+  if(round>=8 && Math.random()<0.5){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789@#$%&!?";
+    const len = Math.min(3+Math.floor((round-1)/4),10);
+    value = "";
+    for(let i=0;i<len;i++) value += randomItem(chars.split(""));
+  }
+
+  if(round>=15 && Math.random()<0.35){
+    const chinese = ["請保持冷靜","反應必須快速","完全正確才行","不要輸給時間"];
+    value = randomItem(chinese);
+  }
+
+  return {type:"text",value};
 }
 
-function startGame(){
- $("home").classList.add("hidden");
- $("result").classList.add("hidden");
- $("game").classList.remove("hidden");
-
- round=0;
- score=0;
- completed=0;
- gameOver=false;
-
- nextRound();
+function timeLimit(){
+  return Math.max(1.35,3.8-(round-1)*0.085);
 }
 
-// 顯示鍵盤示意
-function showKeyboard(){
- $("keyboard").innerHTML="";
- const chars=target.split("");
+function showQuestion(){
+  if(round>30){
+    win();
+    return;
+  }
 
- chars.forEach((c,i)=>{
-  const key=document.createElement("div");
-  key.className="key";
-  key.textContent=c;
-  key.id="key"+i;
-  $("keyboard").appendChild(key);
- });
-}
+  current = makeQuestion();
+  $("round").textContent = round;
+  $("score").textContent = score;
+  $("prompt").textContent = current.type==="key"
+    ? (current.value===" " ? "SPACE" : current.value)
+    : current.value;
 
-function nextRound(){
- if(gameOver)return;
+  $("prompt").classList.toggle("key",current.type==="key");
+  $("questionType").textContent = current.type==="key"
+    ? "PRESS THE EXACT KEY"
+    : "TYPE THIS EXACTLY";
 
- if(round>=30){
-  endGame(true);
-  return;
- }
+  $("textArea").classList.toggle("hidden",current.type==="key");
+  $("keyHint").classList.toggle("hidden",current.type!=="key");
+  $("message").textContent = "";
 
- round++;
- typed="";
- target=generateTarget(round);
- duration=getDuration(round);
- deadline=performance.now()+duration*1000;
+  const seconds = timeLimit();
+  deadline = performance.now()+seconds*1000;
+  $("time").textContent = seconds.toFixed(2);
+  $("bar").style.width = "100%";
 
- $("round").textContent=round+" / 30";
- $("score").textContent=score;
- $("time").textContent=duration.toFixed(1)+"s";
- $("target").textContent=target;
- $("target").classList.remove("danger");
- $("typed").textContent="_";
- $("instruction").textContent="TYPE NOW!";
- $("arena").classList.remove("shake");
+  if(current.type==="text"){
+    $("answer").value = "";
+    $("answer").focus();
+  }
 
- showKeyboard();
- active=true;
-
- clearInterval(timer);
- timer=setInterval(updateTimer,30);
- updateTimer();
+  clearInterval(timer);
+  timer = setInterval(updateTimer,30);
 }
 
 function updateTimer(){
- if(!active||gameOver)return;
-
- const remaining=Math.max(0,deadline-performance.now());
- const ratio=remaining/(duration*1000);
-
- $("timerbar").style.width=(ratio*100)+"%";
- $("time").textContent=(remaining/1000).toFixed(1)+"s";
-
- if(ratio<0.3){
-  $("target").classList.add("danger");
-  $("timerbar").style.background="#ff5656";
- }else{
-  $("timerbar").style.background="#4ed9ff";
- }
-
- if(remaining<=0){
-  endGame(false,"時間耗盡！");
- }
+  if(!active) return;
+  const remaining = Math.max(0,deadline-performance.now());
+  const total = timeLimit()*1000;
+  $("time").textContent = (remaining/1000).toFixed(2);
+  $("bar").style.width = (remaining/total*100)+"%";
+  if(remaining<=0) endGame("時間到！反應不夠快。");
 }
 
-// 鍵盤輸入
-document.addEventListener("keydown",e=>{
- if(!active||gameOver)return;
+function startGame(){
+  if(!mode){
+    alert("請先選擇手機版或電腦版！");
+    return;
+  }
+  round=1;
+  score=0;
+  active=true;
+  $("intro").classList.add("hidden");
+  $("result").style.display="none";
+  $("game").classList.remove("hidden");
+  showQuestion();
+}
 
- // 避免瀏覽器快捷鍵
- if(e.ctrlKey||e.altKey||e.metaKey)return;
+function checkText(){
+  if(!active || current.type!=="text") return;
+  const value = $("answer").value;
+  if(value === current.value){
+    correct();
+  }else{
+    endGame("答案錯誤！請注意大小寫、符號與文字順序。");
+  }
+}
 
- // 忽略功能鍵
- if(e.key.length!==1)return;
+function correct(){
+  if(!active) return;
+  score++;
+  round++;
+  $("message").textContent = "✓ 正確！";
+  clearInterval(timer);
+  setTimeout(()=>{
+    if(active) showQuestion();
+  },180);
+}
 
- e.preventDefault();
+function checkKey(e){
+  if(!active || current.type!=="key") return;
 
- const key=e.key.length===1?e.key.toUpperCase():e.key;
- const expected=target[typed.length];
+  // 忽略組合鍵，避免瀏覽器快捷鍵誤觸
+  if(e.ctrlKey || e.altKey || e.metaKey) return;
 
- // 判斷輸入是否正確
- if(key!==expected){
-  endGame(false,"輸入錯誤！");
-  return;
- }
+  e.preventDefault();
 
- typed+=key;
- $("typed").textContent=typed;
+  let pressed = e.key;
+  if(pressed === " ") pressed = " ";
 
- const index=typed.length-1;
- const element=$("key"+index);
+  if(pressed === current.value){
+    correct();
+  }else{
+    endGame("按錯按鍵！指定按鍵是："+(current.value===" "?"SPACE":current.value));
+  }
+}
 
- if(element)element.classList.add("active");
-
- // 完成題目
- if(typed===target){
+function endGame(reason){
+  if(!active) return;
   active=false;
   clearInterval(timer);
-
-  completed++;
-  score+=100+round*20;
-
-  $("score").textContent=score;
-  $("instruction").textContent="CORRECT!";
-
-  $("timerbar").style.width="100%";
-  $("timerbar").style.background="#4cdda6";
-
-  nextTimer=setTimeout(()=>{
-   nextRound();
-  },350);
- }
-});
-
-// 失敗或勝利
-function endGame(win,reason=""){
- if(gameOver)return;
-
- gameOver=true;
- active=false;
- clearInterval(timer);
- clearTimeout(nextTimer);
-
- $("game").classList.add("hidden");
- $("result").classList.remove("hidden");
-
- if(win){
-  $("resultLabel").textContent="ALL ROUNDS CLEARED";
-  $("resultTitle").textContent="YOU WIN!";
-  $("resultTitle").style.color="#50dfaa";
-  $("resultDescription").textContent=
-   "驚人的反應速度！你成功完成全部 30 道挑戰。";
-  $("finalRound").textContent="30 / 30";
- }else{
-  $("resultLabel").textContent="MISSION TERMINATED";
+  $("game").classList.add("hidden");
+  $("result").style.display="block";
   $("resultTitle").textContent="GAME OVER";
-  $("resultTitle").style.color="#ff6666";
-  $("resultDescription").textContent=
-   reason+" 你的挑戰在第 "+round+" 回合結束。";
-  $("finalRound").textContent=(round-1)+" / 30";
- }
-
- $("finalScore").textContent=score;
- $("completed").textContent=completed;
+  $("resultText").innerHTML =
+    reason+"<br>完成關卡："+(round-1)+" / 30<br>總分："+score;
 }
 
-// 手機版：提供觸控輸入
-// 點擊鍵盤輸入區域可使用系統鍵盤
+function win(){
+  active=false;
+  clearInterval(timer);
+  $("game").classList.add("hidden");
+  $("result").style.display="block";
+  $("resultTitle").textContent="🎉 YOU WIN!";
+  $("resultText").innerHTML =
+    "太厲害了！你成功完成全部挑戰。<br>總分："+score+" / 30";
+}
+
+$("startBtn").onclick=startGame;
+$("againBtn").onclick=()=>{
+  $("result").style.display="none";
+  $("intro").classList.remove("hidden");
+  $("game").classList.add("hidden");
+};
+$("submitBtn").onclick=checkText;
+
+$("answer").addEventListener("compositionstart",()=>{
+  composing=true;
+});
+$("answer").addEventListener("compositionend",()=>{
+  composing=false;
+});
+$("answer").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !composing && !e.isComposing){
+    e.preventDefault();
+    checkText();
+  }
+});
+
+document.addEventListener("keydown",e=>{
+  if(!active || current.type!=="key") return;
+  checkKey(e);
+});
 </script>
 </body>
 </html>
