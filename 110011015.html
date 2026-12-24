@@ -65,12 +65,19 @@ button{padding:12px 20px;cursor:pointer}
   <button id="begin">進入遊戲</button>
 </div>
 
-<script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import { PointerLockControls } from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/PointerLockControls.js';
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 
+<script type="module">
+import * as THREE from 'three';
+import { PointerLockControls } from
+'three/addons/controls/PointerLockControls.js';
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x25211d);
 scene.fog=new THREE.Fog(0x25211d,12,38);
