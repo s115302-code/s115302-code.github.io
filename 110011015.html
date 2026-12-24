@@ -1,1 +1,500 @@
 
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROACH HUNTER｜蟑螂獵人</title>
+<style>
+* { box-sizing:border-box }
+body {
+  margin:0; background:#171b19; color:#eee;
+  font-family:Arial,"Microsoft JhengHei",sans-serif;
+}
+header {
+  padding:16px 22px; background:#252d28;
+  display:flex; justify-content:space-between;
+  align-items:center; flex-wrap:wrap; gap:10px;
+}
+h1 { font-size:23px; margin:0; color:#b8d49b }
+main { max-width:1200px; margin:auto; padding:16px }
+.info {
+  display:flex; gap:12px; flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.panel {
+  background:#28312b; border:1px solid #465448;
+  border-radius:10px; padding:12px;
+}
+.arena {
+  position:relative; background:#333b32;
+  border:3px solid #68745c; border-radius:12px;
+  overflow:hidden;
+}
+canvas {
+  width:100%; height:auto; display:block;
+  cursor:crosshair; touch-action:manipulation;
+}
+#message {
+  position:absolute; top:12px; left:50%;
+  transform:translateX(-50%);
+  background:#171b19dd; padding:8px 15px;
+  border-radius:20px; pointer-events:none;
+  white-space:nowrap; font-size:13px;
+}
+.section-title { margin:20px 0 10px; color:#b8d49b }
+.tools {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(105px,1fr));
+  gap:8px;
+}
+.tool {
+  background:#303a32; color:white;
+  border:1px solid #586b56; border-radius:9px;
+  padding:10px 5px; cursor:pointer; text-align:center;
+  min-height:83px;
+}
+.tool:hover { background:#435744 }
+.tool.selected {
+  border:2px solid #c1e69a; background:#485d42;
+}
+.tool .emoji { font-size:25px; display:block }
+.tool small { display:block; color:#c3d0bd; margin-top:4px }
+button {
+  cursor:pointer; color:white; background:#526c49;
+  border:0; border-radius:7px; padding:9px 14px;
+}
+button:hover { background:#718d61 }
+#specimens {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+  gap:10px;
+}
+.specimen {
+  background:#303a32; border:1px solid #586b56;
+  border-radius:9px; padding:10px;
+}
+.specimen canvas {
+  width:100%; background:#202720;
+  border-radius:6px; cursor:default;
+}
+.specimen button { margin-top:8px; width:100% }
+.dead-info {
+  position:absolute; background:#172019ed;
+  border:1px solid #9ab786; border-radius:7px;
+  padding:6px 9px; font-size:11px;
+  pointer-events:none; transform:translate(-50%,-100%);
+  white-space:nowrap;
+}
+#stats { color:#d6e8cb }
+@media(max-width:600px) {
+  main {padding:9px}
+  h1 {font-size:18px}
+  .tools {grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <h1>🪳 ROACH HUNTER</h1>
+  <div>蟑螂研究與捕捉計畫</div>
+</header>
+
+<main>
+  <div class="info">
+    <div class="panel" id="stats">擊敗數：0　|　標本數：0</div>
+    <div class="panel" id="roachInfo">等待蟑螂出現</div>
+    <button onclick="spawnRoach()">＋ 再來一隻</button>
+  </div>
+
+  <div class="arena" id="arena">
+    <canvas id="game" width="1000" height="550"></canvas>
+    <div id="message">選擇工具，再點擊蟑螂！</div>
+  </div>
+
+  <h3 class="section-title">🧰 工具收藏箱</h3>
+  <div class="tools" id="tools"></div>
+
+  <h3 class="section-title">🔬 蟑螂標本收藏室</h3>
+  <p style="color:#abb8a9;font-size:13px">
+    擊敗蟑螂後，點擊牠的屍體即可製作標本。原始屍體會留在遊戲場景中。
+  </p>
+  <div id="specimens"></div>
+</main>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const arena = document.getElementById("arena");
+
+// 所有傷害數值都是遊戲平衡參數，不代表現實效果。
+const tools = [
+  ["🩴","拖鞋",32,"近距離"],
+  ["🫧","肥皂水",18,"持續效果"],
+  ["🧴","殺蟲劑",24,"範圍效果"],
+  ["⚡","電蚊拍",35,"快速攻擊"],
+  ["🍳","平底鍋",40,"重擊"],
+  ["📰","報紙",20,"快速攻擊"],
+  ["📚","厚字典",45,"重擊"],
+  ["🧹","掃把",17,"廣範圍"],
+  ["🧽","海綿",12,"近距離"],
+  ["🪣","水桶",25,"範圍效果"],
+  ["🧻","衛生紙",8,"輕型攻擊"],
+  ["🥢","筷子",10,"精準攻擊"],
+  ["🧤","手套",15,"近距離"],
+  ["👟","運動鞋",30,"快速攻擊"],
+  ["🪠","馬桶吸盤",22,"範圍效果"],
+  ["🪥","牙刷",9,"精準攻擊"],
+  ["🧺","洗衣籃",28,"範圍效果"],
+  ["🪟","塑膠板",19,"快速攻擊"],
+  ["🫙","玻璃罐",0,"捕捉"],
+  ["🪵","木板",38,"重擊"],
+  ["📏","尺",11,"精準攻擊"],
+  ["🧴","清潔噴霧",16,"持續效果"],
+  ["🪭","扇子",7,"擊退"],
+  ["🛏️","枕頭",14,"範圍攻擊"]
+];
+
+const species = [
+  {name:"美洲蟑螂",latin:"Periplaneta americana",
+   size:40,speed:1.8,hp:120,color:"#9b5528"},
+  {name:"德國蟑螂",latin:"Blattella germanica",
+   size:22,speed:3.0,hp:75,color:"#c28a48"},
+  {name:"澳洲蟑螂",latin:"Periplaneta australasiae",
+   size:35,speed:2.3,hp:100,color:"#9a6234"},
+  {name:"褐斑蟑螂",latin:"Supella longipalpa",
+   size:19,speed:2.7,hp:65,color:"#b17b4a"}
+];
+
+let selectedTool = 0;
+let roaches = [];
+let specimens = [];
+let defeated = 0;
+let nextId = 1;
+let lastTime = 0;
+
+function random(min,max) {
+  return Math.random()*(max-min)+min;
+}
+
+function createTools() {
+  const box = document.getElementById("tools");
+  tools.forEach((t,i)=>{
+    const b = document.createElement("button");
+    b.className = "tool";
+    b.innerHTML = `
+      <span class="emoji">${t[0]}</span>
+      <b>${t[1]}</b>
+      <small>${t[3]}</small>
+    `;
+    b.onclick=()=>{
+      selectedTool=i;
+      document.querySelectorAll(".tool").forEach(x=>x.classList.remove("selected"));
+      b.classList.add("selected");
+      showMessage("已選擇："+t[1]+"，點擊蟑螂進行遊戲攻擊");
+    };
+    box.appendChild(b);
+    if(i===0) b.classList.add("selected");
+  });
+}
+
+function spawnRoach() {
+  if(roaches.some(r=>!r.dead)) {
+    showMessage("請先完成目前的蟑螂挑戰！");
+    return;
+  }
+  const s=species[Math.floor(Math.random()*species.length)];
+  const r={
+    id:nextId++, species:s,
+    x:random(100,850), y:random(100,450),
+    vx:random(-1,1), vy:random(-1,1),
+    hp:s.hp,maxHp:s.hp,size:s.size,
+    dead:false, flying:false,
+    flyTime:0, direction:1, wobble:0
+  };
+  roaches.push(r);
+  updateInfo();
+  showMessage("發現新蟑螂："+s.name);
+}
+
+function showMessage(msg) {
+  document.getElementById("message").textContent=msg;
+}
+
+function updateInfo() {
+  const r=roaches.find(x=>!x.dead);
+  document.getElementById("stats").textContent=
+    `擊敗數：${defeated}　|　標本數：${specimens.length}`;
+  document.getElementById("roachInfo").textContent=r?
+    `${r.species.name}　HP：${Math.ceil(r.hp)}/${r.maxHp}`:
+    "目前沒有活動中的蟑螂";
+}
+
+function drawBackground() {
+  ctx.fillStyle="#414b3e";
+  ctx.fillRect(0,0,1000,550);
+  ctx.strokeStyle="#4d5949";
+  ctx.lineWidth=1;
+  for(let x=0;x<1000;x+=50) {
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,550);ctx.stroke();
+  }
+  for(let y=0;y<550;y+=50) {
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke();
+  }
+  // 裝飾性地板紋理
+  ctx.fillStyle="#64705a";
+  for(let i=0;i<35;i++) {
+    ctx.fillRect((i*137)%1000,(i*83)%550,2,2);
+  }
+}
+
+function drawRoach(r) {
+  ctx.save();
+  ctx.translate(r.x,r.y);
+
+  if(r.dead) {
+    // 翻肚的卡通蟑螂，不呈現寫實傷口。
+    ctx.rotate(Math.PI);
+    ctx.fillStyle="#b1a18a";
+    ctx.beginPath();
+    ctx.ellipse(0,0,r.size*.85,r.size*.48,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle="#d1c4ad";
+    ctx.beginPath();
+    ctx.ellipse(0,-3,r.size*.5,r.size*.28,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle="#c7b89f";
+    ctx.lineWidth=3;
+    for(let i=-2;i<=2;i++) {
+      ctx.beginPath();
+      ctx.moveTo(i*5,0);
+      ctx.lineTo(i*9,15);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  ctx.rotate(Math.atan2(r.vy,r.vx)*0.15);
+
+  // 腳
+  ctx.strokeStyle="#4b2c1d";
+  ctx.lineWidth=3;
+  for(let side of [-1,1]) {
+    for(let i=-1;i<=1;i++) {
+      ctx.beginPath();
+      ctx.moveTo(i*8,side*8);
+      ctx.lineTo(i*14,side*19);
+      ctx.lineTo(i*19,side*23);
+      ctx.stroke();
+    }
+  }
+
+  // 觸角
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(-r.size*.3,-5);
+  ctx.quadraticCurveTo(-r.size*.7,-25,-r.size,-30);
+  ctx.moveTo(-r.size*.3,5);
+  ctx.quadraticCurveTo(-r.size*.7,25,-r.size,30);
+  ctx.stroke();
+
+  // 翅膀
+  ctx.fillStyle=r.species.color;
+  ctx.beginPath();
+  ctx.ellipse(0,0,r.size*.9,r.size*.45,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle="#57331f";
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(-r.size*.6,0);
+  ctx.lineTo(r.size*.7,0);
+  ctx.stroke();
+
+  // 頭部
+  ctx.fillStyle="#392319";
+  ctx.beginPath();
+  ctx.arc(-r.size*.75,0,r.size*.25,0,Math.PI*2);
+  ctx.fill();
+
+  // 飛行翅膀效果
+  if(r.flying) {
+    ctx.globalAlpha=.4;
+    ctx.fillStyle="#eee4cf";
+    ctx.beginPath();
+    ctx.ellipse(0,-r.size*.6,r.size*.8,r.size*.3,-.3,0,Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0,r.size*.6,r.size*.8,r.size*.3,.3,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 血條
+  const w=r.size*2;
+  ctx.fillStyle="#252525";
+  ctx.fillRect(r.x-w/2,r.y-r.size-18,w,7);
+  ctx.fillStyle="#74c96b";
+  ctx.fillRect(r.x-w/2,r.y-r.size-18,w*(r.hp/r.maxHp),7);
+  ctx.strokeStyle="#ddd";
+  ctx.strokeRect(r.x-w/2,r.y-r.size-18,w,7);
+}
+
+function draw() {
+  drawBackground();
+  roaches.forEach(r=>{
+    drawRoach(r);
+    if(r.dead) {
+      ctx.fillStyle="#f0d8a0";
+      ctx.font="12px Arial";
+      ctx.fillText(r.species.name,r.x+20,r.y-20);
+      ctx.fillText("已擊敗 · #"+r.id,r.x+20,r.y-5);
+    }
+  });
+}
+
+function update(dt) {
+  roaches.forEach(r=>{
+    if(r.dead) return;
+    r.wobble+=dt*.005;
+    if(Math.random()<.008) {
+      r.flying=Math.random()<.55;
+      r.flyTime=random(700,1800);
+    }
+    if(r.flyTime>0) r.flyTime-=dt;
+    else r.flying=false;
+
+    const speed=r.species.speed*(r.flying?1.7:1);
+    r.vx+=(random(-.3,.3))*dt*.004;
+    r.vy+=(random(-.3,.3))*dt*.004;
+    const length=Math.hypot(r.vx,r.vy)||1;
+    r.vx=r.vx/length*speed;
+    r.vy=r.vy/length*speed;
+
+    r.x+=r.vx*dt*.06;
+    r.y+=r.vy*dt*.06;
+
+    if(r.x<r.size||r.x>1000-r.size) r.vx*=-1;
+    if(r.y<r.size||r.y>550-r.size) r.vy*=-1;
+    r.x=Math.max(r.size,Math.min(1000-r.size,r.x));
+    r.y=Math.max(r.size,Math.min(550-r.size,r.y));
+  });
+}
+
+function loop(time) {
+  const dt=Math.min(time-lastTime,40)||16;
+  lastTime=time;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function hit(x,y) {
+  let target=null;
+  let minDistance=Infinity;
+
+  roaches.forEach(r=>{
+    if(r.dead) return;
+    const d=Math.hypot(r.x-x,r.y-y);
+    if(d<Math.max(65,r.size*2)&&d<minDistance) {
+      target=r;
+      minDistance=d;
+    }
+  });
+
+  if(!target) {
+    showMessage("沒有擊中蟑螂，再試一次！");
+    return;
+  }
+
+  const tool=tools[selectedTool];
+  if(selectedTool===18) {
+    target.flying=false;
+    target.vx=0;target.vy=0;
+    showMessage("捕捉模式：已標記目標！");
+    return;
+  }
+
+  const damage=tool[2];
+  target.hp=Math.max(0,target.hp-damage);
+
+  if(selectedTool===22) {
+    target.x=Math.max(50,Math.min(950,target.x+random(-40,40)));
+  }
+
+  if(target.hp<=0) {
+    target.dead=true;
+    target.flying=false;
+    defeated++;
+    showMessage("挑戰成功！"+target.species.name+" 已被擊敗。點擊屍體可收藏標本。");
+  } else {
+    showMessage(`${tool[1]}命中！-${damage} HP`);
+  }
+  updateInfo();
+}
+
+canvas.addEventListener("click",e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*canvas.width/rect.width;
+  const y=(e.clientY-rect.top)*canvas.height/rect.height;
+
+  // 優先檢查是否點擊已死亡的蟑螂
+  const corpse=roaches.find(r=>r.dead&&!r.collected&&
+    Math.hypot(r.x-x,r.y-y)<Math.max(65,r.size*2));
+  if(corpse) {
+    collectSpecimen(corpse);
+    return;
+  }
+  hit(x,y);
+});
+
+function collectSpecimen(r) {
+  r.collected=true;
+  const specimen={
+    id:r.id,
+    species:r.species,
+    size:r.size,
+    maxHp:r.maxHp,
+    date:new Date().toLocaleDateString("zh-TW")
+  };
+  specimens.push(specimen);
+  renderSpecimens();
+  updateInfo();
+  showMessage("標本 #"+r.id+" 已收藏！原始屍體仍保留在場景中。");
+}
+
+function renderSpecimens() {
+  const box=document.getElementById("specimens");
+  box.innerHTML="";
+  specimens.forEach(s=>{
+    const card=document.createElement("div");
+    card.className="specimen";
+    card.innerHTML=`
+      <canvas width="160" height="75"></canvas>
+      <b>標本編號 #${s.id}</b>
+      <p>${s.species.name}</p>
+      <small>${s.species.latin}</small>
+      <p>體型：${s.size} mm（遊戲設定值）</p>
+      <p>原始生命值：${s.maxHp}</p>
+      <small>收藏日期：${s.date}</small>
+    `;
+    box.appendChild(card);
+    const c=card.querySelector("canvas");
+    const g=c.getContext("2d");
+    g.fillStyle="#202720";g.fillRect(0,0,160,75);
+    g.save();g.translate(80,38);g.rotate(Math.PI);
+    g.fillStyle="#b1a18a";
+    g.beginPath();g.ellipse(0,0,35,17,0,0,Math.PI*2);g.fill();
+    g.fillStyle="#d1c4ad";
+    g.beginPath();g.ellipse(0,-3,20,10,0,0,Math.PI*2);g.fill();
+    g.restore();
+  });
+}
+
+createTools();
+spawnRoach();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
