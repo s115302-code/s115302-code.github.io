@@ -5,8 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KEY RUSH - Typing Challenge</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -38,7 +41,10 @@ h1 {
   margin: 5px 0 10px;
 }
 
-.subtitle { color: #91a7c5; margin-bottom: 30px; }
+.subtitle {
+  color: #91a7c5;
+  margin-bottom: 30px;
+}
 
 button {
   border: 0;
@@ -76,7 +82,9 @@ button:hover {
   color: #071322;
 }
 
-.hidden { display: none !important; }
+.hidden {
+  display: none !important;
+}
 
 .info {
   display: flex;
@@ -129,16 +137,47 @@ button:hover {
   color: #ffffff;
 }
 
+/* 輸入框與文字顯示層 */
+.answer-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+#answerDisplay {
+  position: absolute;
+  inset: 0;
+  padding: 17px;
+  font-size: 23px;
+  text-align: center;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  color: white;
+  z-index: 2;
+}
+
+.wrong-char {
+  color: #ff4545;
+}
+
 #answer {
+  position: relative;
   width: 100%;
   padding: 17px;
   border-radius: 10px;
   border: 2px solid #34516f;
   background: #091323;
-  color: #ffffff;
+  color: transparent;
+  caret-color: white;
   font-size: 23px;
   text-align: center;
   outline: none;
+  z-index: 1;
+}
+
+#answer::placeholder {
+  color: #8198b8;
+  opacity: 1;
 }
 
 #answer:focus {
@@ -165,34 +204,59 @@ button:hover {
 }
 
 @media (max-width: 480px) {
-  .container { padding: 25px 16px; }
-  h1 { font-size: 32px; }
-  .info { font-size: 12px; }
-  .info span { padding: 9px 5px; }
-  #question { letter-spacing: 1px; }
+  .container {
+    padding: 25px 16px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+
+  .info {
+    font-size: 12px;
+  }
+
+  .info span {
+    padding: 9px 5px;
+  }
+
+  #question {
+    letter-spacing: 1px;
+  }
 }
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
+  <!-- 主選單 -->
   <section id="menu">
     <h1>KEY RUSH</h1>
     <div class="subtitle">THE ULTIMATE TYPING CHALLENGE</div>
+
     <p>選擇你的難度</p>
 
     <div class="difficulty">
-      <button class="active" onclick="selectDifficulty('easy', this)">簡單</button>
-      <button onclick="selectDifficulty('normal', this)">普通</button>
-      <button onclick="selectDifficulty('hard', this)">困難</button>
+      <button class="active"
+        onclick="selectDifficulty('easy', this)">簡單</button>
+
+      <button
+        onclick="selectDifficulty('normal', this)">普通</button>
+
+      <button
+        onclick="selectDifficulty('hard', this)">困難</button>
     </div>
 
     <p class="tip">共 30 回合，每答對一題獲得 100 分。</p>
+
     <button onclick="startGame()">開始遊戲</button>
   </section>
 
+  <!-- 遊戲畫面 -->
   <section id="gameScreen" class="hidden">
+
     <h1>KEY RUSH</h1>
 
     <div class="info">
@@ -209,25 +273,41 @@ button:hover {
       <div id="question"></div>
     </div>
 
-    <input
-      id="answer"
-      type="text"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="off"
-      spellcheck="false"
-      placeholder="在這裡輸入答案"
-    >
+    <div class="answer-wrapper">
 
-    <div class="tip">請依照題目輸入，打錯可以刪除並重新輸入。</div>
+      <div id="answerDisplay"></div>
+
+      <input
+        id="answer"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="在這裡輸入答案"
+      >
+
+    </div>
+
+    <div class="tip">
+      請依照題目輸入，打錯可以刪除並重新輸入。
+    </div>
+
   </section>
 
+  <!-- 結果畫面 -->
   <section id="resultScreen" class="hidden">
+
     <h1>GAME OVER</h1>
+
     <p>你的最終分數</p>
+
     <div class="result-score" id="finalScore">0</div>
+
     <p id="resultMessage"></p>
+
     <button onclick="backToMenu()">返回主選單</button>
+
   </section>
 
 </div>
@@ -249,7 +329,9 @@ let roundStartTime = 0;
 const menu = document.getElementById("menu");
 const gameScreen = document.getElementById("gameScreen");
 const resultScreen = document.getElementById("resultScreen");
+
 const answerInput = document.getElementById("answer");
+const answerDisplay = document.getElementById("answerDisplay");
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const LOWER = "abcdefghijklmnopqrstuvwxyz";
@@ -257,37 +339,78 @@ const DIGITS = "0123456789";
 const SYMBOLS = "!@#$%^&*?+-_=<>/";
 
 const CHINESE = [
-  "星空旅行", "海洋世界", "自由自在",
-  "探索未知", "科技未來", "夢想成真",
-  "自然環境", "奇幻冒險", "人工智慧",
-  "時間管理", "宇宙探索", "音樂世界",
-  "保持好奇", "勇往直前", "全力以赴",
-  "創造可能", "美好生活", "知識就是力量"
+  "星空旅行",
+  "海洋世界",
+  "自由自在",
+  "探索未知",
+  "科技未來",
+  "夢想成真",
+  "自然環境",
+  "奇幻冒險",
+  "人工智慧",
+  "時間管理",
+  "宇宙探索",
+  "音樂世界",
+  "保持好奇",
+  "勇往直前",
+  "全力以赴",
+  "創造可能",
+  "美好生活",
+  "知識就是力量"
 ];
 
 const ENGLISH = [
-  "Galaxy", "Universe", "Adventure",
-  "Wonderful", "Challenge", "Keyboard",
-  "Discovery", "Creative", "Education",
-  "Fantastic", "Knowledge", "Technology",
-  "Important", "Experience", "Beautiful",
-  "Incredible", "Excellent", "Environment"
+  "Galaxy",
+  "Universe",
+  "Adventure",
+  "Wonderful",
+  "Challenge",
+  "Keyboard",
+  "Discovery",
+  "Creative",
+  "Education",
+  "Fantastic",
+  "Knowledge",
+  "Technology",
+  "Important",
+  "Experience",
+  "Beautiful",
+  "Incredible",
+  "Excellent",
+  "Environment"
 ];
 
 const MIXED = [
-  "aBcDeF", "XyZpQ", "AbCdEfG",
-  "mN7pQ2", "R8tY5u", "K3mP9",
-  "aB12cD", "X7yZ9", "Qw3Er5",
-  "H2jK8m", "pL6nR4", "T9vB2x"
+  "aBcDeF",
+  "XyZpQ",
+  "AbCdEfG",
+  "mN7pQ2",
+  "R8tY5u",
+  "K3mP9",
+  "aB12cD",
+  "X7yZ9",
+  "Qw3Er5",
+  "H2jK8m",
+  "pL6nR4",
+  "T9vB2x"
 ];
 
 const TYPES = [
-  "uppercase", "lowercase", "digits", "symbols",
-  "chinese", "english", "mixed", "lettersDigits",
-  "lettersSymbols", "numbersSymbols", "fullMix"
+  "uppercase",
+  "lowercase",
+  "digits",
+  "symbols",
+  "chinese",
+  "english",
+  "mixed",
+  "lettersDigits",
+  "lettersSymbols",
+  "numbersSymbols",
+  "fullMix"
 ];
 
 const settings = {
+
   easy: [
     { from: 1, to: 3, min: 1, max: 2, time: 6 },
     { from: 4, to: 6, min: 2, max: 3, time: 5.5 },
@@ -317,9 +440,11 @@ const settings = {
     { from: 21, to: 25, min: 6, max: 9, time: 1.8 },
     { from: 26, to: 30, min: 6, max: 10, time: 1.5 }
   ]
+
 };
 
 function selectDifficulty(level, button) {
+
   difficulty = level;
 
   document.querySelectorAll(".difficulty button").forEach(btn => {
@@ -334,6 +459,7 @@ function randomItem(array) {
 }
 
 function randomString(chars, length) {
+
   let result = "";
 
   for (let i = 0; i < length; i++) {
@@ -344,54 +470,112 @@ function randomString(chars, length) {
 }
 
 function getStage() {
+
   return settings[difficulty].find(
     stage => round >= stage.from && round <= stage.to
   );
+
 }
 
 function generateQuestion() {
+
   const stage = getStage();
 
   let type;
 
   if (round <= 3) {
-    type = randomItem(["uppercase", "lowercase", "digits"]);
+    type = randomItem([
+      "uppercase",
+      "lowercase",
+      "digits"
+    ]);
   } else {
     type = randomItem(TYPES);
   }
 
   const length =
-    Math.floor(Math.random() * (stage.max - stage.min + 1)) + stage.min;
+    Math.floor(Math.random() * (stage.max - stage.min + 1))
+    + stage.min;
 
   switch (type) {
+
     case "uppercase":
       return randomString(LETTERS, length);
+
     case "lowercase":
       return randomString(LOWER, length);
+
     case "digits":
       return randomString(DIGITS, length);
+
     case "symbols":
       return randomString(SYMBOLS, length);
+
     case "chinese":
       return randomItem(CHINESE);
+
     case "english":
       return randomItem(ENGLISH);
+
     case "mixed":
       return randomItem(MIXED);
+
     case "lettersDigits":
-      return randomString(LETTERS + LOWER + DIGITS, length);
+      return randomString(
+        LETTERS + LOWER + DIGITS,
+        length
+      );
+
     case "lettersSymbols":
-      return randomString(LETTERS + LOWER + SYMBOLS, length);
+      return randomString(
+        LETTERS + LOWER + SYMBOLS,
+        length
+      );
+
     case "numbersSymbols":
-      return randomString(DIGITS + SYMBOLS, length);
+      return randomString(
+        DIGITS + SYMBOLS,
+        length
+      );
+
     case "fullMix":
-      return randomString(LETTERS + LOWER + DIGITS + SYMBOLS, length);
+      return randomString(
+        LETTERS + LOWER + DIGITS + SYMBOLS,
+        length
+      );
+
     default:
       return randomString(LETTERS, length);
+
   }
 }
 
+/* 更新輸入文字顏色 */
+function updateAnswerDisplay() {
+
+  const value = answerInput.value;
+
+  answerDisplay.replaceChildren();
+
+  for (let i = 0; i < value.length; i++) {
+
+    const span = document.createElement("span");
+
+    span.textContent = value[i];
+
+    // 逐字比較題目與玩家輸入
+    if (value[i] !== currentQuestion[i]) {
+      span.classList.add("wrong-char");
+    }
+
+    answerDisplay.appendChild(span);
+  }
+
+}
+
+/* 開始遊戲 */
 function startGame() {
+
   round = 1;
   score = 0;
   gameActive = true;
@@ -401,9 +585,12 @@ function startGame() {
   gameScreen.classList.remove("hidden");
 
   nextRound();
+
 }
 
+/* 下一題 */
 function nextRound() {
+
   if (round > TOTAL_ROUNDS) {
     endGame(true);
     return;
@@ -413,9 +600,11 @@ function nextRound() {
 
   roundCompleted = false;
   isComposing = false;
+
   currentQuestion = generateQuestion();
 
   const stage = getStage();
+
   maxTime = stage.time;
   roundStartTime = performance.now();
 
@@ -427,57 +616,86 @@ function nextRound() {
 
   answerInput.value = "";
   answerInput.disabled = false;
+
+  updateAnswerDisplay();
+
   answerInput.focus();
 
   startTimer();
+
 }
 
+/* 倒數計時 */
 function startTimer() {
+
   timer = setInterval(() => {
+
     if (!gameActive || roundCompleted) return;
 
-    const elapsed = (performance.now() - roundStartTime) / 1000;
-    const remaining = Math.max(0, maxTime - elapsed);
+    const elapsed =
+      (performance.now() - roundStartTime) / 1000;
 
-    document.getElementById("time").textContent = remaining.toFixed(1);
+    const remaining =
+      Math.max(0, maxTime - elapsed);
+
+    document.getElementById("time").textContent =
+      remaining.toFixed(1);
+
     document.getElementById("timerFill").style.width =
       (remaining / maxTime * 100) + "%";
 
     if (remaining <= 0) {
       endGame(false);
     }
+
   }, 40);
+
 }
 
+/* 檢查輸入 */
 function checkInput() {
+
   if (!gameActive || isComposing || roundCompleted) return;
 
   const value = answerInput.value;
 
-  // 不轉換大小寫，直接嚴格比較
-  // 打錯不會判輸，玩家可以刪除或修改
+  // 更新顏色：錯字紅色，正確字元白色
+  updateAnswerDisplay();
+
+  // 完全符合才過關，嚴格區分大小寫
   if (value === currentQuestion) {
     completeRound();
   }
+
 }
 
+/* 完成一題 */
 function completeRound() {
+
   if (roundCompleted || !gameActive) return;
 
   roundCompleted = true;
+
   score += 100;
   round++;
 
   clearInterval(timer);
 
   document.getElementById("score").textContent = score;
+
   answerInput.disabled = true;
 
   setTimeout(() => {
-    if (gameActive) nextRound();
+
+    if (gameActive) {
+      nextRound();
+    }
+
   }, 250);
+
 }
 
+/* 中文輸入法處理 */
 answerInput.addEventListener("compositionstart", () => {
   isComposing = true;
 });
@@ -487,35 +705,49 @@ answerInput.addEventListener("compositionend", () => {
   checkInput();
 });
 
+/* 每次輸入、刪除都更新顏色 */
 answerInput.addEventListener("input", event => {
+
   if (event.isComposing || isComposing) return;
+
   checkInput();
+
 });
 
+/* 遊戲結束 */
 function endGame(completed) {
+
   if (!gameActive) return;
 
   gameActive = false;
+
   clearInterval(timer);
 
   gameScreen.classList.add("hidden");
   resultScreen.classList.remove("hidden");
 
   document.getElementById("finalScore").textContent = score;
+
   document.getElementById("resultMessage").textContent =
     completed
       ? "恭喜你完成全部 30 回合！"
       : "時間到！挑戰結束，再接再厲。";
+
 }
 
+/* 返回主選單 */
 function backToMenu() {
+
   clearInterval(timer);
+
   gameActive = false;
 
   resultScreen.classList.add("hidden");
   gameScreen.classList.add("hidden");
   menu.classList.remove("hidden");
+
 }
+
 </script>
 
 </body>
