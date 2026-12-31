@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KEY RUSH - Typing Challenge</title>
-
 <style>
 * {
   box-sizing: border-box;
@@ -114,6 +113,7 @@ button:hover {
   height: 100%;
   width: 100%;
   background: #37d9f5;
+  transition: width .08s linear;
 }
 
 .question-box {
@@ -151,13 +151,6 @@ button:hover {
 #answer:focus {
   border-color: #37d9f5;
   box-shadow: 0 0 12px #37d9f533;
-}
-
-#feedback {
-  min-height: 25px;
-  margin-top: 12px;
-  color: #ffbd69;
-  font-size: 14px;
 }
 
 .tip {
@@ -203,7 +196,6 @@ button:hover {
 </head>
 
 <body>
-
 <div class="container">
 
   <section id="menu">
@@ -213,9 +205,9 @@ button:hover {
     <p>選擇你的難度</p>
 
     <div class="difficulty">
-      <button class="active" onclick="selectDifficulty('easy', this)">簡單</button>
-      <button onclick="selectDifficulty('normal', this)">普通</button>
-      <button onclick="selectDifficulty('hard', this)">困難</button>
+      <button class="active" data-level="easy" onclick="selectDifficulty('easy', this)">簡單</button>
+      <button data-level="normal" onclick="selectDifficulty('normal', this)">普通</button>
+      <button data-level="hard" onclick="selectDifficulty('hard', this)">困難</button>
     </div>
 
     <p class="tip">共 30 回合，每答對一題獲得 100 分。</p>
@@ -249,11 +241,7 @@ button:hover {
       placeholder="在這裡輸入答案"
     >
 
-    <div id="feedback"></div>
-
-    <div class="tip">
-      可以刪除或修改輸入內容，直到答案完全正確。
-    </div>
+    <div class="tip">請依照題目輸入，打錯可以刪除並重新輸入。</div>
   </section>
 
   <section id="resultScreen" class="hidden">
@@ -477,7 +465,6 @@ function nextRound() {
   document.getElementById("question").textContent = currentQuestion;
   document.getElementById("time").textContent = currentTime.toFixed(1);
   document.getElementById("timerFill").style.width = "100%";
-  document.getElementById("feedback").textContent = "";
 
   answerInput.value = "";
   answerInput.disabled = false;
@@ -512,14 +499,21 @@ function checkInput() {
 
   const value = answerInput.value;
 
-  // 不論輸入是否錯誤，都不會結束遊戲
-  // 玩家可以使用 Backspace 刪除並重新輸入
+  // 純大寫題目：統一轉成大寫後比對
+  // 其他題型：維持原本的大小寫嚴格判定
+  const isUppercaseQuestion = /^[A-Z]+$/.test(currentQuestion);
 
-  if (value === currentQuestion) {
+  const checkedValue = isUppercaseQuestion
+    ? value.toUpperCase()
+    : value;
+
+  // 打錯不會輸，可以刪除後重新輸入
+  if (!currentQuestion.startsWith(checkedValue)) {
+    return;
+  }
+
+  if (checkedValue === currentQuestion) {
     completeRound();
-  } else {
-    document.getElementById("feedback").textContent =
-      value.length > 0 ? "繼續輸入或修改答案！" : "";
   }
 }
 
@@ -534,14 +528,11 @@ function completeRound() {
   clearInterval(timer);
 
   document.getElementById("score").textContent = score;
-  document.getElementById("feedback").textContent = "✓ 正確！";
 
   answerInput.disabled = true;
 
   setTimeout(() => {
-    if (gameActive) {
-      nextRound();
-    }
+    if (gameActive) nextRound();
   }, 250);
 }
 
