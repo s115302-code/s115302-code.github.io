@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080c18">
-<title>KEY RUSH — Typing Challenge</title>
+<title>KEY RUSH | Typing Challenge</title>
 
 <style>
 * {
@@ -18,7 +18,7 @@ body {
   background:
     radial-gradient(ellipse at 50% 0%, #17345a 0%, transparent 55%),
     #080c18;
-  color: #ffffff;
+  color: #fff;
   font-family: Arial, "Microsoft JhengHei", sans-serif;
   display: flex;
   justify-content: center;
@@ -65,7 +65,6 @@ button, input {
 
 h2 {
   margin-top: 0;
-  font-size: 23px;
 }
 
 .description {
@@ -112,8 +111,7 @@ h2 {
   font-weight: normal;
 }
 
-.start-btn,
-.restart-btn {
+.start-btn, .restart-btn {
   border: none;
   background: #00c8ef;
   color: #07121d;
@@ -123,13 +121,10 @@ h2 {
   border-radius: 10px;
   cursor: pointer;
   margin-top: 15px;
-  transition: .2s;
 }
 
-.start-btn:hover,
-.restart-btn:hover {
+.start-btn:hover, .restart-btn:hover {
   background: #8af1ff;
-  transform: scale(1.03);
 }
 
 .info {
@@ -138,8 +133,6 @@ h2 {
   line-height: 2;
   margin-top: 25px;
 }
-
-/* 遊戲資訊 */
 
 .stats {
   display: grid;
@@ -186,16 +179,21 @@ h2 {
   margin: 15px;
 }
 
-/* 題目 */
+.category {
+  color: #65eaff;
+  font-size: 13px;
+  margin-top: 10px;
+  letter-spacing: 2px;
+}
 
 .prompt {
   min-height: 150px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(40px, 9vw, 75px);
+  font-size: clamp(35px, 8vw, 70px);
   font-weight: 900;
-  letter-spacing: 5px;
+  letter-spacing: 3px;
   color: #fff;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -242,8 +240,6 @@ h2 {
   margin-top: 12px;
 }
 
-/* 虛擬鍵盤 */
-
 .keyboard {
   margin: 25px auto 0;
   max-width: 550px;
@@ -263,8 +259,6 @@ h2 {
   min-width: 30px;
 }
 
-/* 結算畫面 */
-
 .result-title {
   font-size: 40px;
   font-weight: 900;
@@ -282,7 +276,6 @@ h2 {
 .result-detail {
   color: #9bacc4;
   line-height: 2.2;
-  font-size: 15px;
 }
 
 @media(max-width: 550px) {
@@ -319,6 +312,10 @@ h2 {
   .stats {
     gap: 5px;
   }
+
+  #answer {
+    font-size: 18px;
+  }
 }
 </style>
 </head>
@@ -327,159 +324,151 @@ h2 {
 
 <div class="game">
 
-  <div class="logo">KEY RUSH</div>
-  <div class="subtitle">REACTION & TYPING CHALLENGE</div>
+<div class="logo">KEY RUSH</div>
+<div class="subtitle">REACTION & TYPING CHALLENGE</div>
 
-  <!-- 主選單 -->
+<!-- 主選單 -->
 
-  <section class="panel" id="menu">
+<section class="panel" id="menu">
 
-    <h2>SELECT DIFFICULTY</h2>
+<h2>SELECT DIFFICULTY</h2>
 
-    <p class="description">
-      選擇你的挑戰難度
-    </p>
+<p class="description">
+選擇你的挑戰難度
+</p>
 
-    <div class="difficulty">
+<div class="difficulty">
 
-      <button
-        class="diff-btn"
-        data-level="easy"
-        onclick="selectDifficulty('easy')">
+<button class="diff-btn" data-level="easy"
+onclick="selectDifficulty('easy')">
+簡單
+<small>EASY</small>
+</button>
 
-        簡單
-        <small>EASY</small>
+<button class="diff-btn selected" data-level="normal"
+onclick="selectDifficulty('normal')">
+普通
+<small>NORMAL</small>
+</button>
 
-      </button>
+<button class="diff-btn" data-level="hard"
+onclick="selectDifficulty('hard')">
+困難
+<small>HARD</small>
+</button>
 
-      <button
-        class="diff-btn selected"
-        data-level="normal"
-        onclick="selectDifficulty('normal')">
+</div>
 
-        普通
-        <small>NORMAL</small>
+<div class="info" id="difficultyInfo">
+普通模式：多元題型與中等反應時間。
+</div>
 
-      </button>
+<button class="start-btn" onclick="startGame()">
+START GAME
+</button>
 
-      <button
-        class="diff-btn"
-        data-level="hard"
-        onclick="selectDifficulty('hard')">
+<div class="info">
+共 30 回合<br>
+輸入錯誤或超時立即結束
+</div>
 
-        困難
-        <small>HARD</small>
+</section>
 
-      </button>
+<!-- 遊戲畫面 -->
 
-    </div>
+<section class="panel hidden" id="gameScreen">
 
-    <div class="info" id="difficultyInfo">
-      普通模式：中等長度題目與反應時間。
-    </div>
+<div class="stats">
 
-    <button class="start-btn" onclick="startGame()">
-      START GAME
-    </button>
+<div class="stat">
+<small>ROUND</small>
+<strong id="round">1 / 30</strong>
+</div>
 
-    <div class="info">
-      共 30 回合<br>
-      必須在時間內正確輸入題目<br>
-      答錯或時間結束立即失敗
-    </div>
+<div class="stat">
+<small>SCORE</small>
+<strong id="score">0</strong>
+</div>
 
-  </section>
+<div class="stat">
+<small>DIFFICULTY</small>
+<strong id="levelName" style="font-size:17px">
+普通
+</strong>
+</div>
 
-  <!-- 遊戲介面 -->
+</div>
 
-  <section class="panel hidden" id="gameScreen">
+<div class="progress-bg">
+<div class="progress" id="progress"></div>
+</div>
 
-    <div class="stats">
+<div class="round" id="roundLabel">
+ROUND 01
+</div>
 
-      <div class="stat">
-        <small>ROUND</small>
-        <strong id="round">1 / 30</strong>
-      </div>
+<div class="category" id="category">
+LETTERS
+</div>
 
-      <div class="stat">
-        <small>SCORE</small>
-        <strong id="score">0</strong>
-      </div>
+<div class="prompt" id="prompt">
+A
+</div>
 
-      <div class="stat">
-        <small>DIFFICULTY</small>
-        <strong id="levelName" style="font-size:17px">
-          普通
-        </strong>
-      </div>
+<div class="timer-text" id="timerText">
+3.50s
+</div>
 
-    </div>
+<div class="input-area">
 
-    <div class="progress-bg">
-      <div class="progress" id="progress"></div>
-    </div>
+<input
+id="answer"
+type="text"
+autocomplete="off"
+autocapitalize="off"
+spellcheck="false"
+placeholder="在這裡輸入題目"
+>
 
-    <div class="round" id="roundLabel">
-      ROUND 01
-    </div>
+<div class="hint">
+請完整輸入題目並按 Enter
+<br>
+英文大小寫及特殊符號必須完全正確
+</div>
 
-    <div class="prompt" id="prompt">
-      A
-    </div>
+</div>
 
-    <div class="timer-text" id="timerText">
-      3.50s
-    </div>
+<div class="keyboard" id="keyboard"></div>
 
-    <div class="input-area">
+</section>
 
-      <input
-        id="answer"
-        type="text"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        placeholder="在這裡輸入題目"
-      >
+<!-- 結果畫面 -->
 
-      <div class="hint">
-        請完整輸入題目，完成後按 Enter
-      </div>
+<section class="panel hidden" id="resultScreen">
 
-    </div>
+<div class="result-title" id="resultTitle">
+GAME OVER
+</div>
 
-    <div class="keyboard" id="keyboard"></div>
+<div class="result-detail" id="resultDetail"></div>
 
-  </section>
+<button class="restart-btn" onclick="backToMenu()">
+BACK TO MENU
+</button>
 
-  <!-- 結果介面 -->
-
-  <section class="panel hidden" id="resultScreen">
-
-    <div class="result-title" id="resultTitle">
-      GAME OVER
-    </div>
-
-    <div class="result-detail" id="resultDetail"></div>
-
-    <button class="restart-btn" onclick="backToMenu()">
-      BACK TO MENU
-    </button>
-
-  </section>
+</section>
 
 </div>
 
 <script>
 
-/* =========================
-   遊戲基本設定
-========================= */
+/* ==========================
+   基本設定
+========================== */
 
 const TOTAL_ROUNDS = 30;
 
 let selectedDifficulty = "normal";
-
 let currentRound = 1;
 let score = 0;
 
@@ -488,700 +477,877 @@ let startTime = 0;
 let timeLimit = 0;
 
 let currentQuestion = "";
-
 let gameActive = false;
 let questionStarted = false;
 let isComposing = false;
 
 
-/* =========================
-   三種難度設定
-
-   困難 = 原本的難度
-   普通 = 中間難度
-   簡單 = 較低難度
-========================= */
+/* ==========================
+   難度設定
+========================== */
 
 const difficulties = {
 
-  easy: {
+easy: {
+name: "簡單",
+description: "簡單模式：題目較短，時間較充裕。",
+stages: [
+{from:1,to:3,min:1,max:2,time:6},
+{from:4,to:6,min:2,max:3,time:5.5},
+{from:7,to:10,min:2,max:3,time:5},
+{from:11,to:15,min:2,max:4,time:4.8},
+{from:16,to:20,min:3,max:4,time:4.5},
+{from:21,to:25,min:3,max:5,time:4.2},
+{from:26,to:30,min:4,max:5,time:4}
+]
+},
 
-    name: "簡單",
+normal: {
+name: "普通",
+description: "普通模式：題型與長度逐漸增加。",
+stages: [
+{from:1,to:3,min:1,max:2,time:5},
+{from:4,to:6,min:2,max:4,time:4.5},
+{from:7,to:10,min:2,max:5,time:4},
+{from:11,to:15,min:3,max:6,time:3.7},
+{from:16,to:20,min:4,max:7,time:3.4},
+{from:21,to:25,min:5,max:8,time:3.1},
+{from:26,to:30,min:5,max:9,time:2.8}
+]
+},
 
-    description:
-      "簡單模式：題目較短，反應時間較充裕。",
-
-    stages: [
-
-      { from:1, to:3,
-        types:"letters",
-        min:1, max:1,
-        time:6 },
-
-      { from:4, to:6,
-        types:"letters",
-        min:2, max:2,
-        time:5.5 },
-
-      { from:7, to:10,
-        types:"lettersdigits",
-        min:2, max:3,
-        time:5 },
-
-      { from:11, to:15,
-        types:"lettersdigits",
-        min:2, max:3,
-        time:4.8 },
-
-      { from:16, to:20,
-        types:"lettersdigits",
-        min:3, max:4,
-        time:4.5 },
-
-      { from:21, to:25,
-        types:"lettersdigits",
-        min:3, max:5,
-        time:4.2 },
-
-      { from:26, to:30,
-        types:"lettersdigits",
-        min:4, max:5,
-        time:4 }
-
-    ]
-
-  },
-
-  normal: {
-
-    name: "普通",
-
-    description:
-      "普通模式：字母、數字與符號混合，時間適中。",
-
-    stages: [
-
-      { from:1, to:3,
-        types:"letters",
-        min:1, max:1,
-        time:5 },
-
-      { from:4, to:6,
-        types:"lettersdigits",
-        min:2, max:3,
-        time:4.5 },
-
-      { from:7, to:10,
-        types:"all",
-        min:2, max:4,
-        time:4 },
-
-      { from:11, to:15,
-        types:"all",
-        min:3, max:5,
-        time:3.7 },
-
-      { from:16, to:20,
-        types:"all",
-        min:4, max:6,
-        time:3.4 },
-
-      { from:21, to:25,
-        types:"all",
-        min:5, max:7,
-        time:3.1 },
-
-      { from:26, to:30,
-        types:"all",
-        min:5, max:8,
-        time:2.8 }
-
-    ]
-
-  },
-
-  hard: {
-
-    name: "困難",
-
-    description:
-      "困難模式：沿用原本的高難度設定。",
-
-    stages: [
-
-      { from:1, to:3,
-        types:"letters",
-        min:1, max:1,
-        time:3.5 },
-
-      { from:4, to:6,
-        types:"lettersdigits",
-        min:1, max:6,
-        time:3 },
-
-      { from:7, to:10,
-        types:"all",
-        min:2, max:5,
-        time:2.7 },
-
-      { from:11, to:15,
-        types:"all",
-        min:4, max:6,
-        time:2.4 },
-
-      { from:16, to:20,
-        types:"all",
-        min:5, max:8,
-        time:2.1 },
-
-      { from:21, to:25,
-        types:"all",
-        min:6, max:9,
-        time:1.8 },
-
-      { from:26, to:30,
-        types:"all",
-        min:6, max:10,
-        time:1.5 }
-
-    ]
-
-  }
+hard: {
+name: "困難",
+description: "困難模式：保留原本的高難度及時間設定。",
+stages: [
+{from:1,to:3,min:1,max:1,time:3.5},
+{from:4,to:6,min:1,max:6,time:3},
+{from:7,to:10,min:2,max:5,time:2.7},
+{from:11,to:15,min:4,max:6,time:2.4},
+{from:16,to:20,min:5,max:8,time:2.1},
+{from:21,to:25,min:6,max:9,time:1.8},
+{from:26,to:30,min:6,max:10,time:1.5}
+]
+}
 
 };
 
 
-/* =========================
-   題目字元庫
-========================= */
+/* ==========================
+   題庫
+========================== */
 
-const LETTERS =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+// 英文字母
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-const DIGITS =
-  "0123456789";
+// 小寫字母
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
 
-const SYMBOLS =
-  "!@#$%^&*?+-=";
+// 數字
+const DIGITS = "0123456789";
+
+// 特殊符號
+const SYMBOLS = "!@#$%^&*?+-_=<>/";
+
+// 中文詞語
+const CHINESE = [
+"星空旅行",
+"海洋世界",
+"奇妙冒險",
+"科技未來",
+"宇宙探索",
+"彩虹天空",
+"森林探險",
+"時間管理",
+"音樂世界",
+"快樂生活",
+"人工智慧",
+"神秘島嶼",
+"動物王國",
+"陽光海岸",
+"夢想實現",
+"知識就是力量",
+"今天也要努力",
+"歡迎來到世界",
+"探索未知領域",
+"保持好奇心"
+];
+
+// 英文單字
+const ENGLISH = [
+"Galaxy",
+"Universe",
+"Adventure",
+"Computer",
+"Keyboard",
+"Rainbow",
+"Elephant",
+"Fantastic",
+"Discovery",
+"Wonderful",
+"Challenge",
+"Creative",
+"Mountain",
+"Tomorrow",
+"Knowledge",
+"Beautiful",
+"Technology",
+"Adventure",
+"Language",
+"Universe"
+];
+
+// 英文大小寫混合
+const MIXED_CASE = [
+"aBcDeF",
+"XyZpQ",
+"mNoPqR",
+"AbCdEfGh",
+"zYxWvU",
+"HELlo",
+"WoRLd",
+"gAmE",
+"TyPiNg",
+"ChAtGPT"
+];
+
+// 中文與英文混合
+const CHINESE_ENGLISH = [
+"Hello你好",
+"Good早上",
+"AI科技",
+"Music音樂",
+"Hello世界",
+"Game開始",
+"Happy生活",
+"Star星星",
+"Future未來",
+"Love音樂"
+];
+
+// 符號混合
+const SYMBOL_MIX = [
+"@#%&?!",
+"!@#$%^",
+"<>/?+=!",
+"#$%&*()",
+"@_+-=[]",
+"!?@#$&",
+"%^&*<>?",
+"/+=_!@#"
+];
+
+// 字母與數字
+const LETTER_NUMBER = [
+"A7B2C9",
+"x9Y2z8",
+"Q3W5E7",
+"m8N2P4",
+"AB1234",
+"7X9K2M"
+];
+
+// 字母與符號
+const LETTER_SYMBOL = [
+"a@K#p!",
+"Q$w%E",
+"Z!x@C#",
+"m&N*p",
+"A+B=C",
+"Hi!@#"
+];
+
+// 數字與符號
+const NUMBER_SYMBOL = [
+"7@2#9!",
+"123@456",
+"9#8$7%",
+"2&4*6",
+"0!1?2",
+"5+6=11"
+];
+
+// 完整混合
+const FULL_MIX = [
+"aB7@kP2!",
+"X9#mQ4$",
+"z&8K!2p",
+"A7@bC#9",
+"m2$P8!q",
+"R5%tY3&",
+"8x@Q2#n",
+"Z!4p$7M"
+];
 
 
-/* =========================
-   選擇難度
-========================= */
+/* ==========================
+   題型設定
+========================== */
 
-function selectDifficulty(level) {
+const QUESTION_TYPES = [
 
-  selectedDifficulty = level;
+{
+name:"大寫英文字母",
+weight:2,
+pool:LETTERS,
+type:"random"
+},
 
-  document
-    .querySelectorAll(".diff-btn")
-    .forEach(button => {
+{
+name:"小寫英文字母",
+weight:2,
+pool:LOWER,
+type:"random"
+},
 
-      button.classList.toggle(
-        "selected",
-        button.dataset.level === level
-      );
+{
+name:"大小寫混合",
+weight:2,
+pool:MIXED_CASE,
+type:"list"
+},
 
-    });
+{
+name:"數字挑戰",
+weight:2,
+pool:DIGITS,
+type:"random"
+},
 
-  document.getElementById(
-    "difficultyInfo"
-  ).textContent =
-    difficulties[level].description;
+{
+name:"特殊符號",
+weight:2,
+pool:SYMBOLS,
+type:"random"
+},
+
+{
+name:"中文輸入",
+weight:2,
+pool:CHINESE,
+type:"list"
+},
+
+{
+name:"英文單字",
+weight:2,
+pool:ENGLISH,
+type:"list"
+},
+
+{
+name:"中英混合",
+weight:2,
+pool:CHINESE_ENGLISH,
+type:"list"
+},
+
+{
+name:"字母＋數字",
+weight:2,
+pool:LETTER_NUMBER,
+type:"list"
+},
+
+{
+name:"字母＋符號",
+weight:2,
+pool:LETTER_SYMBOL,
+type:"list"
+},
+
+{
+name:"數字＋符號",
+weight:2,
+pool:NUMBER_SYMBOL,
+type:"list"
+},
+
+{
+name:"符號混合",
+weight:2,
+pool:SYMBOL_MIX,
+type:"list"
+},
+
+{
+name:"極限混合",
+weight:2,
+pool:FULL_MIX,
+type:"list"
+}
+
+];
+
+
+/* ==========================
+   工具函式
+========================== */
+
+function randomInt(min,max) {
+
+return Math.floor(
+Math.random()*(max-min+1)
+)+min;
 
 }
 
+function randomItem(array) {
 
-/* =========================
-   取得當前回合設定
-========================= */
+return array[
+randomInt(0,array.length-1)
+];
+
+}
 
 function getStage(round) {
 
-  return difficulties[
-    selectedDifficulty
-  ].stages.find(stage => {
+return difficulties[
+selectedDifficulty
+].stages.find(stage => {
 
-    return (
-      round >= stage.from &&
-      round <= stage.to
-    );
+return round>=stage.from &&
+round<=stage.to;
 
-  });
+});
 
 }
 
 
-/* =========================
-   隨機數字
-========================= */
-
-function randomInt(min, max) {
-
-  return Math.floor(
-    Math.random() * (max - min + 1)
-  ) + min;
-
-}
-
-
-/* =========================
-   產生題目
-========================= */
+/* ==========================
+   隨機產生題目
+========================== */
 
 function generateQuestion() {
 
-  const stage = getStage(currentRound);
+const stage = getStage(currentRound);
 
-  const length = randomInt(
-    stage.min,
-    stage.max
-  );
+const maxLength = stage.max;
+const minLength = stage.min;
 
-  let pool = LETTERS;
+// 依照回合調整題型
+let available = QUESTION_TYPES.filter(item => {
 
-  if(stage.types === "lettersdigits") {
+if(item.type==="random") {
 
-    pool = LETTERS + DIGITS;
+return true;
 
-  }
+}
 
-  if(stage.types === "all") {
+return item.pool.some(word => {
 
-    pool = LETTERS + DIGITS + SYMBOLS;
+return (
+word.length>=minLength &&
+word.length<=maxLength
+);
 
-  }
+});
 
-  let result = "";
+});
 
-  for(let i = 0; i < length; i++) {
+// 第一至第三回合保留較簡單的題目
+if(currentRound<=3) {
 
-    result += pool[
-      randomInt(0, pool.length - 1)
-    ];
+available = QUESTION_TYPES.filter(item => {
 
-  }
+return [
+"大寫英文字母",
+"小寫英文字母",
+"數字挑戰"
+].includes(item.name);
 
-  return result;
+});
+
+}
+
+// 抽取題型
+const selected = randomItem(available);
+
+let question = "";
+
+if(selected.type==="random") {
+
+const length = randomInt(
+minLength,
+maxLength
+);
+
+for(let i=0;i<length;i++) {
+
+question += randomItem(
+selected.pool.split("")
+);
+
+}
+
+} else {
+
+let candidates = selected.pool.filter(word => {
+
+return word.length>=minLength &&
+word.length<=maxLength;
+
+});
+
+if(candidates.length===0) {
+
+candidates = selected.pool;
+
+}
+
+question = randomItem(candidates);
+
+}
+
+return {
+text:question,
+category:selected.name
+};
 
 }
 
 
-/* =========================
+/* ==========================
+   難度選擇
+========================== */
+
+function selectDifficulty(level) {
+
+selectedDifficulty=level;
+
+document.querySelectorAll(
+".diff-btn"
+).forEach(button=>{
+
+button.classList.toggle(
+"selected",
+button.dataset.level===level
+);
+
+});
+
+document.getElementById(
+"difficultyInfo"
+).textContent =
+difficulties[level].description;
+
+}
+
+
+/* ==========================
    開始遊戲
-========================= */
+========================== */
 
 function startGame() {
 
-  clearInterval(timer);
+clearInterval(timer);
 
-  currentRound = 1;
-  score = 0;
+currentRound=1;
+score=0;
 
-  gameActive = true;
+gameActive=true;
 
-  document.getElementById(
-    "menu"
-  ).classList.add("hidden");
+document.getElementById(
+"menu"
+).classList.add("hidden");
 
-  document.getElementById(
-    "resultScreen"
-  ).classList.add("hidden");
+document.getElementById(
+"resultScreen"
+).classList.add("hidden");
 
-  document.getElementById(
-    "gameScreen"
-  ).classList.remove("hidden");
+document.getElementById(
+"gameScreen"
+).classList.remove("hidden");
 
-  document.getElementById(
-    "levelName"
-  ).textContent =
-    difficulties[selectedDifficulty].name;
+document.getElementById(
+"levelName"
+).textContent =
+difficulties[selectedDifficulty].name;
 
-  nextRound();
+nextRound();
 
 }
 
 
-/* =========================
+/* ==========================
    下一回合
-========================= */
+========================== */
 
 function nextRound() {
 
-  if(!gameActive) return;
+if(!gameActive) return;
 
-  if(currentRound > TOTAL_ROUNDS) {
+if(currentRound>TOTAL_ROUNDS) {
 
-    endGame(true);
+endGame(true);
 
-    return;
+return;
 
-  }
+}
 
-  questionStarted = false;
+questionStarted=false;
 
-  const stage = getStage(currentRound);
+const stage=getStage(currentRound);
 
-  currentQuestion = generateQuestion();
+const generated=generateQuestion();
 
-  timeLimit = stage.time;
+currentQuestion=generated.text;
 
-  document.getElementById(
-    "round"
-  ).textContent =
-    currentRound + " / " + TOTAL_ROUNDS;
+timeLimit=stage.time;
 
-  document.getElementById(
-    "score"
-  ).textContent = score;
+document.getElementById(
+"round"
+).textContent =
+currentRound+" / "+TOTAL_ROUNDS;
 
-  document.getElementById(
-    "roundLabel"
-  ).textContent =
-    "ROUND " +
-    String(currentRound).padStart(2, "0");
+document.getElementById(
+"score"
+).textContent=score;
 
-  document.getElementById(
-    "prompt"
-  ).textContent = currentQuestion;
+document.getElementById(
+"roundLabel"
+).textContent =
+"ROUND "+
+String(currentRound).padStart(2,"0");
 
-  const input = document.getElementById("answer");
+document.getElementById(
+"category"
+).textContent =
+generated.category;
 
-  input.value = "";
-  input.disabled = false;
+document.getElementById(
+"prompt"
+).textContent=currentQuestion;
 
-  document.getElementById(
-    "timerText"
-  ).textContent =
-    timeLimit.toFixed(2) + "s";
+const input=document.getElementById(
+"answer"
+);
 
-  document.getElementById(
-    "progress"
-  ).style.width = "100%";
+input.value="";
+input.disabled=false;
 
-  showKeyboard();
+document.getElementById(
+"timerText"
+).textContent =
+timeLimit.toFixed(2)+"s";
 
-  input.focus();
+document.getElementById(
+"progress"
+).style.width="100%";
 
-  startTimer();
+showKeyboard();
+
+input.focus();
+
+startTimer();
 
 }
 
 
-/* =========================
+/* ==========================
    虛擬鍵盤
-========================= */
+========================== */
 
 function showKeyboard() {
 
-  const keyboard = document.getElementById(
-    "keyboard"
-  );
+const keyboard=document.getElementById(
+"keyboard"
+);
 
-  keyboard.innerHTML = "";
+keyboard.innerHTML="";
 
-  const keys =
-    "1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
+const keys=
+"1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
 
-  for(const character of keys) {
+for(const character of keys) {
 
-    const key = document.createElement("div");
+const key=document.createElement("div");
 
-    key.className = "key";
+key.className="key";
 
-    key.textContent = character;
+key.textContent=character;
 
-    keyboard.appendChild(key);
+keyboard.appendChild(key);
 
-  }
+}
 
 }
 
 
-/* =========================
+/* ==========================
    計時器
-========================= */
+========================== */
 
 function startTimer() {
 
-  clearInterval(timer);
+clearInterval(timer);
 
-  startTime = performance.now();
+startTime=performance.now();
 
-  questionStarted = true;
+questionStarted=true;
 
-  timer = setInterval(() => {
+timer=setInterval(()=>{
 
-    if(!gameActive) return;
+if(!gameActive) return;
 
-    const elapsed =
-      (performance.now() - startTime) / 1000;
+const elapsed=
+(performance.now()-startTime)/1000;
 
-    const remaining = Math.max(
-      0,
-      timeLimit - elapsed
-    );
+const remaining=Math.max(
+0,
+timeLimit-elapsed
+);
 
-    document.getElementById(
-      "timerText"
-    ).textContent =
-      remaining.toFixed(2) + "s";
+document.getElementById(
+"timerText"
+).textContent=
+remaining.toFixed(2)+"s";
 
-    document.getElementById(
-      "progress"
-    ).style.width =
-      (remaining / timeLimit * 100) + "%";
+document.getElementById(
+"progress"
+).style.width=
+(remaining/timeLimit*100)+"%";
 
-    if(remaining <= 0) {
+if(remaining<=0) {
 
-      endGame(false, "TIME OUT");
+endGame(false,"TIME OUT");
 
-    }
+}
 
-  }, 20);
+},20);
 
 }
 
 
-/* =========================
+/* ==========================
    輸入檢查
-========================= */
+========================== */
 
-const answerInput =
-  document.getElementById("answer");
-
-answerInput.addEventListener(
-  "compositionstart",
-  () => {
-    isComposing = true;
-  }
+const answerInput=document.getElementById(
+"answer"
 );
 
 answerInput.addEventListener(
-  "compositionend",
-  () => {
-    isComposing = false;
-  }
+"compositionstart",
+()=>{
+isComposing=true;
+}
 );
 
 answerInput.addEventListener(
-  "input",
-  function() {
-
-    if(!gameActive || !questionStarted) {
-      return;
-    }
-
-    if(isComposing) return;
-
-    const value = this.value;
-
-    // 只要輸入錯誤字元就立即失敗
-
-    if(!currentQuestion.startsWith(value)) {
-
-      endGame(false, "WRONG INPUT");
-
-      return;
-
-    }
-
-    // 完整輸入正確答案
-
-    if(value === currentQuestion) {
-
-      correctAnswer();
-
-    }
-
-  }
+"compositionend",
+()=>{
+isComposing=false;
+checkInput();
+}
 );
 
 answerInput.addEventListener(
-  "keydown",
-  function(event) {
+"input",
+()=>{
+checkInput();
+}
+);
 
-    if(event.key === "Enter") {
+function checkInput() {
 
-      event.preventDefault();
+if(!gameActive || !questionStarted) {
+return;
+}
 
-      if(!gameActive || !questionStarted) {
-        return;
-      }
+if(isComposing) return;
 
-      if(this.value === currentQuestion) {
+const value=answerInput.value;
 
-        correctAnswer();
+// 中文輸入法組字期間不檢查
+if(!currentQuestion.startsWith(value)) {
 
-      } else {
+endGame(false,"WRONG INPUT");
 
-        endGame(false, "WRONG INPUT");
+return;
 
-      }
+}
 
-    }
+// 完整答案
+if(value===currentQuestion) {
 
-  }
+correctAnswer();
+
+}
+
+}
+
+answerInput.addEventListener(
+"keydown",
+function(event) {
+
+if(event.key==="Enter") {
+
+event.preventDefault();
+
+if(!gameActive || !questionStarted) {
+return;
+}
+
+if(this.value===currentQuestion) {
+
+correctAnswer();
+
+} else {
+
+endGame(false,"WRONG INPUT");
+
+}
+
+}
+
+}
 );
 
 
-/* =========================
+/* ==========================
    答對
-========================= */
+========================== */
 
 function correctAnswer() {
 
-  if(!gameActive || !questionStarted) {
-    return;
-  }
+if(!gameActive || !questionStarted) {
+return;
+}
 
-  questionStarted = false;
+questionStarted=false;
 
-  clearInterval(timer);
+clearInterval(timer);
 
-  score += 100;
+score+=100;
 
-  document.getElementById(
-    "score"
-  ).textContent = score;
+document.getElementById(
+"score"
+).textContent=score;
 
-  answerInput.disabled = true;
+answerInput.disabled=true;
 
-  currentRound++;
+currentRound++;
 
-  setTimeout(() => {
+setTimeout(()=>{
 
-    if(gameActive) {
+if(gameActive) {
 
-      nextRound();
+nextRound();
 
-    }
+}
 
-  }, 250);
+},250);
 
 }
 
 
-/* =========================
+/* ==========================
    結束遊戲
-========================= */
+========================== */
 
-function endGame(win, reason = "") {
+function endGame(win,reason="") {
 
-  if(!gameActive) return;
+if(!gameActive) return;
 
-  gameActive = false;
+gameActive=false;
 
-  questionStarted = false;
+questionStarted=false;
 
-  clearInterval(timer);
+clearInterval(timer);
 
-  answerInput.disabled = true;
+answerInput.disabled=true;
 
-  document.getElementById(
-    "gameScreen"
-  ).classList.add("hidden");
+document.getElementById(
+"gameScreen"
+).classList.add("hidden");
 
-  document.getElementById(
-    "resultScreen"
-  ).classList.remove("hidden");
+document.getElementById(
+"resultScreen"
+).classList.remove("hidden");
 
-  const title = document.getElementById(
-    "resultTitle"
-  );
+const title=document.getElementById(
+"resultTitle"
+);
 
-  if(win) {
+if(win) {
 
-    title.textContent = "YOU WIN!";
+title.textContent="YOU WIN!";
 
-    title.className =
-      "result-title success";
+title.className="result-title success";
 
-    document.getElementById(
-      "resultDetail"
-    ).innerHTML =
+document.getElementById(
+"resultDetail"
+).innerHTML=
 
-      "恭喜完成全部 30 回合！<br>" +
+"恭喜完成全部 30 回合！<br>"+
+"最終分數："+score+"<br>"+
+"難度："+
+difficulties[selectedDifficulty].name;
 
-      "最終分數：" + score + "<br>" +
+} else {
 
-      "難度：" +
-      difficulties[selectedDifficulty].name;
+title.textContent="GAME OVER";
 
-  } else {
+title.className="result-title fail";
 
-    title.textContent = "GAME OVER";
+document.getElementById(
+"resultDetail"
+).innerHTML=
 
-    title.className =
-      "result-title fail";
+"失敗原因："+reason+"<br>"+
+"失敗回合：ROUND "+currentRound+"<br>"+
+"已完成回合："+(currentRound-1)+"<br>"+
+"最終分數："+score+"<br>"+
+"難度："+
+difficulties[selectedDifficulty].name;
 
-    document.getElementById(
-      "resultDetail"
-    ).innerHTML =
-
-      "失敗原因：" + reason + "<br>" +
-
-      "失敗回合：ROUND " +
-      currentRound + "<br>" +
-
-      "已完成回合：" +
-      (currentRound - 1) + "<br>" +
-
-      "最終分數：" + score + "<br>" +
-
-      "難度：" +
-      difficulties[selectedDifficulty].name;
-
-  }
+}
 
 }
 
 
-/* =========================
+/* ==========================
    返回主選單
-========================= */
+========================== */
 
 function backToMenu() {
 
-  clearInterval(timer);
+clearInterval(timer);
 
-  gameActive = false;
+gameActive=false;
+questionStarted=false;
 
-  questionStarted = false;
+document.getElementById(
+"resultScreen"
+).classList.add("hidden");
 
-  document.getElementById(
-    "resultScreen"
-  ).classList.add("hidden");
+document.getElementById(
+"gameScreen"
+).classList.add("hidden");
 
-  document.getElementById(
-    "gameScreen"
-  ).classList.add("hidden");
-
-  document.getElementById(
-    "menu"
-  ).classList.remove("hidden");
+document.getElementById(
+"menu"
+).classList.remove("hidden");
 
 }
 
 
-/* =========================
-   切換分頁時停止遊戲
-========================= */
+/* ==========================
+   防止切換分頁
+========================== */
 
 document.addEventListener(
-  "visibilitychange",
-  () => {
+"visibilitychange",
+()=>{
 
-    if(
-      document.hidden &&
-      gameActive
-    ) {
+if(document.hidden && gameActive) {
 
-      endGame(false, "PAGE HIDDEN");
+endGame(false,"PAGE HIDDEN");
 
-    }
+}
 
-  }
+}
 );
 
 </script>
