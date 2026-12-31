@@ -6,9 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KEY RUSH - Typing Challenge</title>
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -40,10 +38,7 @@ h1 {
   margin: 5px 0 10px;
 }
 
-.subtitle {
-  color: #91a7c5;
-  margin-bottom: 30px;
-}
+.subtitle { color: #91a7c5; margin-bottom: 30px; }
 
 button {
   border: 0;
@@ -81,9 +76,7 @@ button:hover {
   color: #071322;
 }
 
-.hidden {
-  display: none !important;
-}
+.hidden { display: none !important; }
 
 .info {
   display: flex;
@@ -172,25 +165,11 @@ button:hover {
 }
 
 @media (max-width: 480px) {
-  .container {
-    padding: 25px 16px;
-  }
-
-  h1 {
-    font-size: 32px;
-  }
-
-  .info {
-    font-size: 12px;
-  }
-
-  .info span {
-    padding: 9px 5px;
-  }
-
-  #question {
-    letter-spacing: 1px;
-  }
+  .container { padding: 25px 16px; }
+  h1 { font-size: 32px; }
+  .info { font-size: 12px; }
+  .info span { padding: 9px 5px; }
+  #question { letter-spacing: 1px; }
 }
 </style>
 </head>
@@ -201,13 +180,12 @@ button:hover {
   <section id="menu">
     <h1>KEY RUSH</h1>
     <div class="subtitle">THE ULTIMATE TYPING CHALLENGE</div>
-
     <p>選擇你的難度</p>
 
     <div class="difficulty">
-      <button class="active" data-level="easy" onclick="selectDifficulty('easy', this)">簡單</button>
-      <button data-level="normal" onclick="selectDifficulty('normal', this)">普通</button>
-      <button data-level="hard" onclick="selectDifficulty('hard', this)">困難</button>
+      <button class="active" onclick="selectDifficulty('easy', this)">簡單</button>
+      <button onclick="selectDifficulty('normal', this)">普通</button>
+      <button onclick="selectDifficulty('hard', this)">困難</button>
     </div>
 
     <p class="tip">共 30 回合，每答對一題獲得 100 分。</p>
@@ -261,12 +239,12 @@ let difficulty = "easy";
 let round = 1;
 let score = 0;
 let currentQuestion = "";
-let currentTime = 0;
 let maxTime = 0;
 let timer = null;
 let gameActive = false;
 let isComposing = false;
 let roundCompleted = false;
+let roundStartTime = 0;
 
 const menu = document.getElementById("menu");
 const gameScreen = document.getElementById("gameScreen");
@@ -304,17 +282,9 @@ const MIXED = [
 ];
 
 const TYPES = [
-  "uppercase",
-  "lowercase",
-  "digits",
-  "symbols",
-  "chinese",
-  "english",
-  "mixed",
-  "lettersDigits",
-  "lettersSymbols",
-  "numbersSymbols",
-  "fullMix"
+  "uppercase", "lowercase", "digits", "symbols",
+  "chinese", "english", "mixed", "lettersDigits",
+  "lettersSymbols", "numbersSymbols", "fullMix"
 ];
 
 const settings = {
@@ -396,37 +366,26 @@ function generateQuestion() {
   switch (type) {
     case "uppercase":
       return randomString(LETTERS, length);
-
     case "lowercase":
       return randomString(LOWER, length);
-
     case "digits":
       return randomString(DIGITS, length);
-
     case "symbols":
       return randomString(SYMBOLS, length);
-
     case "chinese":
       return randomItem(CHINESE);
-
     case "english":
       return randomItem(ENGLISH);
-
     case "mixed":
       return randomItem(MIXED);
-
     case "lettersDigits":
       return randomString(LETTERS + LOWER + DIGITS, length);
-
     case "lettersSymbols":
       return randomString(LETTERS + LOWER + SYMBOLS, length);
-
     case "numbersSymbols":
       return randomString(DIGITS + SYMBOLS, length);
-
     case "fullMix":
       return randomString(LETTERS + LOWER + DIGITS + SYMBOLS, length);
-
     default:
       return randomString(LETTERS, length);
   }
@@ -453,17 +412,17 @@ function nextRound() {
   clearInterval(timer);
 
   roundCompleted = false;
+  isComposing = false;
   currentQuestion = generateQuestion();
 
   const stage = getStage();
-
   maxTime = stage.time;
-  currentTime = maxTime;
+  roundStartTime = performance.now();
 
   document.getElementById("round").textContent = round;
   document.getElementById("score").textContent = score;
   document.getElementById("question").textContent = currentQuestion;
-  document.getElementById("time").textContent = currentTime.toFixed(1);
+  document.getElementById("time").textContent = maxTime.toFixed(1);
   document.getElementById("timerFill").style.width = "100%";
 
   answerInput.value = "";
@@ -474,21 +433,17 @@ function nextRound() {
 }
 
 function startTimer() {
-  const start = performance.now();
-
   timer = setInterval(() => {
     if (!gameActive || roundCompleted) return;
 
-    const elapsed = (performance.now() - start) / 1000;
-    currentTime = Math.max(0, maxTime - elapsed);
+    const elapsed = (performance.now() - roundStartTime) / 1000;
+    const remaining = Math.max(0, maxTime - elapsed);
 
-    document.getElementById("time").textContent =
-      currentTime.toFixed(1);
-
+    document.getElementById("time").textContent = remaining.toFixed(1);
     document.getElementById("timerFill").style.width =
-      (currentTime / maxTime * 100) + "%";
+      (remaining / maxTime * 100) + "%";
 
-    if (currentTime <= 0) {
+    if (remaining <= 0) {
       endGame(false);
     }
   }, 40);
@@ -499,20 +454,9 @@ function checkInput() {
 
   const value = answerInput.value;
 
-  // 純大寫題目：統一轉成大寫後比對
-  // 其他題型：維持原本的大小寫嚴格判定
-  const isUppercaseQuestion = /^[A-Z]+$/.test(currentQuestion);
-
-  const checkedValue = isUppercaseQuestion
-    ? value.toUpperCase()
-    : value;
-
-  // 打錯不會輸，可以刪除後重新輸入
-  if (!currentQuestion.startsWith(checkedValue)) {
-    return;
-  }
-
-  if (checkedValue === currentQuestion) {
+  // 不轉換大小寫，直接嚴格比較
+  // 打錯不會判輸，玩家可以刪除或修改
+  if (value === currentQuestion) {
     completeRound();
   }
 }
@@ -521,14 +465,12 @@ function completeRound() {
   if (roundCompleted || !gameActive) return;
 
   roundCompleted = true;
-
   score += 100;
   round++;
 
   clearInterval(timer);
 
   document.getElementById("score").textContent = score;
-
   answerInput.disabled = true;
 
   setTimeout(() => {
@@ -560,7 +502,6 @@ function endGame(completed) {
   resultScreen.classList.remove("hidden");
 
   document.getElementById("finalScore").textContent = score;
-
   document.getElementById("resultMessage").textContent =
     completed
       ? "恭喜你完成全部 30 回合！"
