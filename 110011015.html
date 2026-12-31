@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -136,7 +137,6 @@ button:hover {
   color: #ffffff;
 }
 
-/* 輸入框與文字顯示層 */
 .answer-wrapper {
   position: relative;
   width: 100%;
@@ -232,7 +232,6 @@ button:hover {
 
 <div class="container">
 
-  <!-- 主選單 -->
   <section id="menu">
     <h1>KEY RUSH</h1>
     <div class="subtitle">THE ULTIMATE TYPING CHALLENGE</div>
@@ -242,20 +241,16 @@ button:hover {
     <div class="difficulty">
       <button class="active"
         onclick="selectDifficulty('easy', this)">簡單</button>
-
       <button
         onclick="selectDifficulty('normal', this)">普通</button>
-
       <button
         onclick="selectDifficulty('hard', this)">困難</button>
     </div>
 
     <p class="tip">共 30 回合，每答對一題獲得 100 分。</p>
-
     <button onclick="startGame()">開始遊戲</button>
   </section>
 
-  <!-- 遊戲畫面 -->
   <section id="gameScreen" class="hidden">
 
     <h1>KEY RUSH</h1>
@@ -276,7 +271,6 @@ button:hover {
 
     <div class="answer-wrapper">
       <div id="answerDisplay"></div>
-
       <input
         id="answer"
         type="text"
@@ -294,17 +288,12 @@ button:hover {
 
   </section>
 
-  <!-- 結果畫面 -->
   <section id="resultScreen" class="hidden">
 
     <h1>GAME OVER</h1>
-
     <p>你的最終分數</p>
-
     <div class="result-score" id="finalScore">0</div>
-
     <p id="resultMessage"></p>
-
     <button onclick="backToMenu()">返回主選單</button>
 
   </section>
@@ -312,6 +301,7 @@ button:hover {
 </div>
 
 <script>
+
 const TOTAL_ROUNDS = 30;
 
 let difficulty = "easy";
@@ -324,6 +314,7 @@ let gameActive = false;
 let isComposing = false;
 let roundCompleted = false;
 let roundStartTime = 0;
+let compositionTimer = null;
 
 const menu = document.getElementById("menu");
 const gameScreen = document.getElementById("gameScreen");
@@ -540,7 +531,6 @@ function generateQuestion() {
   }
 }
 
-/* 更新輸入文字顏色 */
 function updateAnswerDisplay() {
 
   const inputChars = Array.from(answerInput.value);
@@ -551,7 +541,6 @@ function updateAnswerDisplay() {
   inputChars.forEach((char, index) => {
 
     const span = document.createElement("span");
-
     span.textContent = char;
 
     if (char !== questionChars[index]) {
@@ -564,13 +553,14 @@ function updateAnswerDisplay() {
 
 }
 
-/* 開始遊戲 */
 function startGame() {
 
   round = 1;
   score = 0;
   gameActive = true;
   isComposing = false;
+
+  clearTimeout(compositionTimer);
 
   menu.classList.add("hidden");
   resultScreen.classList.add("hidden");
@@ -580,7 +570,6 @@ function startGame() {
 
 }
 
-/* 下一題 */
 function nextRound() {
 
   if (round > TOTAL_ROUNDS) {
@@ -589,6 +578,7 @@ function nextRound() {
   }
 
   clearInterval(timer);
+  clearTimeout(compositionTimer);
 
   roundCompleted = false;
   isComposing = false;
@@ -617,7 +607,6 @@ function nextRound() {
 
 }
 
-/* 倒數計時 */
 function startTimer() {
 
   timer = setInterval(() => {
@@ -644,7 +633,22 @@ function startTimer() {
 
 }
 
-/* 檢查輸入 */
+/* 延遲檢查，讓輸入法有時間提交最後的文字 */
+function scheduleAnswerCheck(delay = 50) {
+
+  clearTimeout(compositionTimer);
+
+  compositionTimer = setTimeout(() => {
+
+    if (!gameActive || roundCompleted) return;
+
+    updateAnswerDisplay();
+    checkInput();
+
+  }, delay);
+
+}
+
 function checkInput() {
 
   if (!gameActive || isComposing || roundCompleted) return;
@@ -653,24 +657,24 @@ function checkInput() {
 
   updateAnswerDisplay();
 
-  // 必須完全相同，嚴格區分大小寫
+  // 完全比對，不轉換大小寫
   if (value === currentQuestion) {
     completeRound();
   }
 
 }
 
-/* 完成一題 */
 function completeRound() {
 
   if (roundCompleted || !gameActive) return;
 
   roundCompleted = true;
 
+  clearTimeout(compositionTimer);
+  clearInterval(timer);
+
   score += 100;
   round++;
-
-  clearInterval(timer);
 
   document.getElementById("score").textContent = score;
 
@@ -686,53 +690,53 @@ function completeRound() {
 
 }
 
-/* 中文輸入法處理 */
+/* 中文輸入法事件處理 */
 
-// 開始組字
 answerInput.addEventListener("compositionstart", () => {
 
   isComposing = true;
+  clearTimeout(compositionTimer);
 
 });
 
-// 組字過程中也更新畫面，讓中文能夠顯示
 answerInput.addEventListener("compositionupdate", () => {
 
   updateAnswerDisplay();
 
 });
 
-// 組字結束後，稍微延遲檢查，避免讀取到尚未提交的文字
 answerInput.addEventListener("compositionend", () => {
 
-  setTimeout(() => {
+  isComposing = false;
 
-    isComposing = false;
-
-    updateAnswerDisplay();
-
-    checkInput();
-
-  }, 0);
+  // 等待瀏覽器完成最後一次 input 更新
+  scheduleAnswerCheck(50);
 
 });
 
-/* 每次輸入、刪除都更新顏色 */
 answerInput.addEventListener("input", event => {
 
-  // 不論是否正在組字，都先更新顯示
   updateAnswerDisplay();
 
-  // 組字期間不判定答案
   if (event.isComposing || isComposing) {
     return;
   }
 
-  checkInput();
+  scheduleAnswerCheck(30);
 
 });
 
-/* 遊戲結束 */
+/* Enter 確認選字後再次檢查 */
+answerInput.addEventListener("keydown", event => {
+
+  if (event.key === "Enter") {
+
+    scheduleAnswerCheck(80);
+
+  }
+
+});
+
 function endGame(completed) {
 
   if (!gameActive) return;
@@ -740,6 +744,7 @@ function endGame(completed) {
   gameActive = false;
 
   clearInterval(timer);
+  clearTimeout(compositionTimer);
 
   gameScreen.classList.add("hidden");
   resultScreen.classList.remove("hidden");
@@ -753,10 +758,10 @@ function endGame(completed) {
 
 }
 
-/* 返回主選單 */
 function backToMenu() {
 
   clearInterval(timer);
+  clearTimeout(compositionTimer);
 
   gameActive = false;
   isComposing = false;
