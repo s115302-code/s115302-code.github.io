@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -147,6 +146,7 @@ button:hover {
   position: absolute;
   inset: 0;
   padding: 17px;
+  font-family: inherit;
   font-size: 23px;
   text-align: center;
   white-space: pre;
@@ -167,6 +167,7 @@ button:hover {
   border-radius: 10px;
   border: 2px solid #34516f;
   background: #091323;
+  font-family: inherit;
   color: transparent;
   caret-color: white;
   font-size: 23px;
@@ -274,7 +275,6 @@ button:hover {
     </div>
 
     <div class="answer-wrapper">
-
       <div id="answerDisplay"></div>
 
       <input
@@ -286,7 +286,6 @@ button:hover {
         spellcheck="false"
         placeholder="在這裡輸入答案"
       >
-
     </div>
 
     <div class="tip">
@@ -521,22 +520,13 @@ function generateQuestion() {
       return randomItem(MIXED);
 
     case "lettersDigits":
-      return randomString(
-        LETTERS + LOWER + DIGITS,
-        length
-      );
+      return randomString(LETTERS + LOWER + DIGITS, length);
 
     case "lettersSymbols":
-      return randomString(
-        LETTERS + LOWER + SYMBOLS,
-        length
-      );
+      return randomString(LETTERS + LOWER + SYMBOLS, length);
 
     case "numbersSymbols":
-      return randomString(
-        DIGITS + SYMBOLS,
-        length
-      );
+      return randomString(DIGITS + SYMBOLS, length);
 
     case "fullMix":
       return randomString(
@@ -553,23 +543,24 @@ function generateQuestion() {
 /* 更新輸入文字顏色 */
 function updateAnswerDisplay() {
 
-  const value = answerInput.value;
+  const inputChars = Array.from(answerInput.value);
+  const questionChars = Array.from(currentQuestion);
 
   answerDisplay.replaceChildren();
 
-  for (let i = 0; i < value.length; i++) {
+  inputChars.forEach((char, index) => {
 
     const span = document.createElement("span");
 
-    span.textContent = value[i];
+    span.textContent = char;
 
-    // 逐字比較題目與玩家輸入
-    if (value[i] !== currentQuestion[i]) {
+    if (char !== questionChars[index]) {
       span.classList.add("wrong-char");
     }
 
     answerDisplay.appendChild(span);
-  }
+
+  });
 
 }
 
@@ -579,6 +570,7 @@ function startGame() {
   round = 1;
   score = 0;
   gameActive = true;
+  isComposing = false;
 
   menu.classList.add("hidden");
   resultScreen.classList.add("hidden");
@@ -659,10 +651,9 @@ function checkInput() {
 
   const value = answerInput.value;
 
-  // 更新顏色：錯字紅色，正確字元白色
   updateAnswerDisplay();
 
-  // 完全符合才過關，嚴格區分大小寫
+  // 必須完全相同，嚴格區分大小寫
   if (value === currentQuestion) {
     completeRound();
   }
@@ -696,19 +687,46 @@ function completeRound() {
 }
 
 /* 中文輸入法處理 */
+
+// 開始組字
 answerInput.addEventListener("compositionstart", () => {
+
   isComposing = true;
+
 });
 
+// 組字過程中也更新畫面，讓中文能夠顯示
+answerInput.addEventListener("compositionupdate", () => {
+
+  updateAnswerDisplay();
+
+});
+
+// 組字結束後，稍微延遲檢查，避免讀取到尚未提交的文字
 answerInput.addEventListener("compositionend", () => {
-  isComposing = false;
-  checkInput();
+
+  setTimeout(() => {
+
+    isComposing = false;
+
+    updateAnswerDisplay();
+
+    checkInput();
+
+  }, 0);
+
 });
 
 /* 每次輸入、刪除都更新顏色 */
 answerInput.addEventListener("input", event => {
 
-  if (event.isComposing || isComposing) return;
+  // 不論是否正在組字，都先更新顯示
+  updateAnswerDisplay();
+
+  // 組字期間不判定答案
+  if (event.isComposing || isComposing) {
+    return;
+  }
 
   checkInput();
 
@@ -741,6 +759,7 @@ function backToMenu() {
   clearInterval(timer);
 
   gameActive = false;
+  isComposing = false;
 
   resultScreen.classList.add("hidden");
   gameScreen.classList.add("hidden");
