@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KEY RUSH - Typing Challenge</title>
+
 <style>
 * {
   box-sizing: border-box;
@@ -113,7 +114,6 @@ button:hover {
   height: 100%;
   width: 100%;
   background: #37d9f5;
-  transition: width .08s linear;
 }
 
 .question-box {
@@ -151,6 +151,13 @@ button:hover {
 #answer:focus {
   border-color: #37d9f5;
   box-shadow: 0 0 12px #37d9f533;
+}
+
+#feedback {
+  min-height: 25px;
+  margin-top: 12px;
+  color: #ffbd69;
+  font-size: 14px;
 }
 
 .tip {
@@ -196,6 +203,7 @@ button:hover {
 </head>
 
 <body>
+
 <div class="container">
 
   <section id="menu">
@@ -205,9 +213,9 @@ button:hover {
     <p>選擇你的難度</p>
 
     <div class="difficulty">
-      <button class="active" data-level="easy" onclick="selectDifficulty('easy', this)">簡單</button>
-      <button data-level="normal" onclick="selectDifficulty('normal', this)">普通</button>
-      <button data-level="hard" onclick="selectDifficulty('hard', this)">困難</button>
+      <button class="active" onclick="selectDifficulty('easy', this)">簡單</button>
+      <button onclick="selectDifficulty('normal', this)">普通</button>
+      <button onclick="selectDifficulty('hard', this)">困難</button>
     </div>
 
     <p class="tip">共 30 回合，每答對一題獲得 100 分。</p>
@@ -241,7 +249,11 @@ button:hover {
       placeholder="在這裡輸入答案"
     >
 
-    <div class="tip">請依照題目輸入，注意大小寫與符號。</div>
+    <div id="feedback"></div>
+
+    <div class="tip">
+      可以刪除或修改輸入內容，直到答案完全正確。
+    </div>
   </section>
 
   <section id="resultScreen" class="hidden">
@@ -266,6 +278,7 @@ let maxTime = 0;
 let timer = null;
 let gameActive = false;
 let isComposing = false;
+let roundCompleted = false;
 
 const menu = document.getElementById("menu");
 const gameScreen = document.getElementById("gameScreen");
@@ -358,29 +371,31 @@ function selectDifficulty(level, button) {
   button.classList.add("active");
 }
 
-function getStage() {
-  return settings[difficulty].find(
-    stage => round >= stage.from && round <= stage.to
-  );
-}
-
 function randomItem(array) {
   return array[Math.floor(Math.random() * array.length)];
 }
 
 function randomString(chars, length) {
   let result = "";
+
   for (let i = 0; i < length; i++) {
     result += chars[Math.floor(Math.random() * chars.length)];
   }
+
   return result;
+}
+
+function getStage() {
+  return settings[difficulty].find(
+    stage => round >= stage.from && round <= stage.to
+  );
 }
 
 function generateQuestion() {
   const stage = getStage();
 
-  // 前三題先讓玩家熟悉基本字元
   let type;
+
   if (round <= 3) {
     type = randomItem(["uppercase", "lowercase", "digits"]);
   } else {
@@ -449,7 +464,9 @@ function nextRound() {
 
   clearInterval(timer);
 
+  roundCompleted = false;
   currentQuestion = generateQuestion();
+
   const stage = getStage();
 
   maxTime = stage.time;
@@ -460,8 +477,10 @@ function nextRound() {
   document.getElementById("question").textContent = currentQuestion;
   document.getElementById("time").textContent = currentTime.toFixed(1);
   document.getElementById("timerFill").style.width = "100%";
+  document.getElementById("feedback").textContent = "";
 
   answerInput.value = "";
+  answerInput.disabled = false;
   answerInput.focus();
 
   startTimer();
@@ -471,7 +490,7 @@ function startTimer() {
   const start = performance.now();
 
   timer = setInterval(() => {
-    if (!gameActive) return;
+    if (!gameActive || roundCompleted) return;
 
     const elapsed = (performance.now() - start) / 1000;
     currentTime = Math.max(0, maxTime - elapsed);
@@ -489,33 +508,43 @@ function startTimer() {
 }
 
 function checkInput() {
-  if (!gameActive || isComposing) return;
+  if (!gameActive || isComposing || roundCompleted) return;
 
   const value = answerInput.value;
 
-  if (value.length === 0) return;
-
-  // 使用原始字串比對，保留大小寫及符號差異
-  if (!currentQuestion.startsWith(value)) {
-    endGame(false);
-    return;
-  }
+  // 不論輸入是否錯誤，都不會結束遊戲
+  // 玩家可以使用 Backspace 刪除並重新輸入
 
   if (value === currentQuestion) {
-    score += 100;
-    round++;
-
-    document.getElementById("score").textContent = score;
-
-    clearInterval(timer);
-
-    setTimeout(() => {
-      if (gameActive) nextRound();
-    }, 120);
+    completeRound();
+  } else {
+    document.getElementById("feedback").textContent =
+      value.length > 0 ? "繼續輸入或修改答案！" : "";
   }
 }
 
-// 組字開始時暫停判定，避免輸入法尚未完成輸入就被判錯
+function completeRound() {
+  if (roundCompleted || !gameActive) return;
+
+  roundCompleted = true;
+
+  score += 100;
+  round++;
+
+  clearInterval(timer);
+
+  document.getElementById("score").textContent = score;
+  document.getElementById("feedback").textContent = "✓ 正確！";
+
+  answerInput.disabled = true;
+
+  setTimeout(() => {
+    if (gameActive) {
+      nextRound();
+    }
+  }, 250);
+}
+
 answerInput.addEventListener("compositionstart", () => {
   isComposing = true;
 });
@@ -525,7 +554,6 @@ answerInput.addEventListener("compositionend", () => {
   checkInput();
 });
 
-// 輸入完成後才進行判定
 answerInput.addEventListener("input", event => {
   if (event.isComposing || isComposing) return;
   checkInput();
@@ -545,7 +573,7 @@ function endGame(completed) {
   document.getElementById("resultMessage").textContent =
     completed
       ? "恭喜你完成全部 30 回合！"
-      : "挑戰結束！再接再厲。";
+      : "時間到！挑戰結束，再接再厲。";
 }
 
 function backToMenu() {
